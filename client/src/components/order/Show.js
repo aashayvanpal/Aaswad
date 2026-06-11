@@ -964,7 +964,7 @@ const ItemShow = ({ type }) => {
                             </div>
                             <div className="mos__admin-total-row">
                                 <span>Per Plate (DB)</span>
-                                <span>&#8377;{order.amount}</span>
+                                <span>&#8377;{order.amount?.total && numberOfPeople ? Math.round(order.amount.total / numberOfPeople) : '—'}</span>
                             </div>
                         </div>
                     </motion.div>
