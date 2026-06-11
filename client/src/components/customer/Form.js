@@ -140,7 +140,7 @@ const CustomerForm = (props) => {
             setAddress(c.address)
             setEventName(c.eventName)
             setNumberOfPeople(String(c.numberOfPeople))
-            setId(c.customer_id)
+            setId(c.customerId)
             setHomeDelivery(c.homeDelivery)
             setService(c.service)
             setQuerries(c.queries)
@@ -199,7 +199,7 @@ const CustomerForm = (props) => {
         const customer = {
             fullName, phoneNumber, email, address, queries,
             eventName, numberOfPeople, eventDate: startDate,
-            eventTime, homeDelivery, service, customer_id: id,
+            eventTime, homeDelivery, service, customerId: id,
         }
 
         const foundCustomer = findCustomerByName(fullName)

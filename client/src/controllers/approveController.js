@@ -1,111 +1,77 @@
-// const ApproveItem = require('../models/approveItem.js')
 const Order = require('../../../models/order.js')
 
-
-// for approveItem
-module.exports.createApprove = (req, res) => {
-    const body = req.body
-    console.log('inside create approve module 1')
-
-    const order = new Order(body)
-    // const note = new Note(body)
-    order.save()
-        .then((order) => {
-            res.json(order)
-        })
-        .catch((err) => {
-            console.log('inside create approve module 2')
-            res.json(err)
-        })
-}
-
-
-// list
-module.exports.list = (req, res) => {
-    Order.find()
-        .then(order => {
-            res.json(order)
-        })
-        .catch(err => {
-            console.log(err)
-        })
-}
-
-// list
-module.exports.myOrdersList = (req, res) => {
-    console.log("check this params:", req.params.id)
-    const id = req.params.id
-    Order.find({
-        "customer.customer_id": id
+function sendError (res, err, ctx) {
+    console.error(`[ApproveController:${ctx}]`, err)
+    const status = err?.name === 'ValidationError' ? 400 : 500
+    res.status(status).json({
+        error: err?.name || 'Error',
+        message: err?.message || 'Something went wrong.',
+        details: err?.errors
     })
-        .then(order => {
-            res.json(order)
-        })
-        .catch(err => {
-            console.log(err)
-        })
 }
 
-
-// destroy
-module.exports.destroy = (req, res) => {
-    const id = req.params.id
-    Order.findByIdAndDelete(id)
-        .then(order => {
-            if (order) {
-
-                res.json(order)
-            } else {
-                res.json({})
-            }
-        })
-        .catch(err => {
-            res.json(err)
-        })
+module.exports.createApprove = async (req, res) => {
+    try {
+        const order = await new Order(req.body).save()
+        res.status(201).json(order)
+    } catch (err) {
+        sendError(res, err, 'createApprove')
+    }
 }
 
-// show
-module.exports.show = (req, res) => {
-    const id = req.params.id
-    Order.findById(id)
-        .then(order => {
-            if (order) {
-                // note will be either object or null value 
-                // checks to see if the note is present in the db
-                res.json(order) //sends the note 
-
-            } else { //send an empty object 
-                res.json({})
-            }
-        })
-        .catch(err => {
-            res.json(err)
-        })
+module.exports.list = async (req, res) => {
+    try {
+        const orders = await Order.find()
+        res.json(orders)
+    } catch (err) {
+        sendError(res, err, 'list')
+    }
 }
 
-
-// update 
-module.exports.update = (req, res) => {
-    const id = req.params.id
-    const body = req.body
-    Order.findByIdAndUpdate(id, body, { new: true, runValidators: true })
-        .then(order => {
-            if (order) {
-                res.json(order)
-            } else {
-                res.json({})
-            }
-        })
-        .catch(err => {
-            res.json(err)
-        })
+module.exports.myOrdersList = async (req, res) => {
+    try {
+        const orders = await Order.find({ 'customer.customerId': req.params.id })
+        res.json(orders)
+    } catch (err) {
+        sendError(res, err, 'myOrdersList')
+    }
 }
 
-// delete a key from document
-module.exports.deleteKey = (req, res) => {
-    const id = req.params.id
-    const key = req.body.key
-    Order.updateOne({ _id: id }, { $unset: { [key]: 1 } })
-        .then(result => res.json(result))
-        .catch(err => res.json({ error: 'error updating document', err }))
+module.exports.destroy = async (req, res) => {
+    try {
+        const order = await Order.findByIdAndDelete(req.params.id)
+        if (!order) return res.status(404).json({ message: 'Order not found.' })
+        res.json(order)
+    } catch (err) {
+        sendError(res, err, 'destroy')
+    }
+}
+
+module.exports.show = async (req, res) => {
+    try {
+        const order = await Order.findById(req.params.id)
+        if (!order) return res.status(404).json({ message: 'Order not found.' })
+        res.json(order)
+    } catch (err) {
+        sendError(res, err, 'show')
+    }
+}
+
+module.exports.update = async (req, res) => {
+    try {
+        const order = await Order.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true })
+        if (!order) return res.status(404).json({ message: 'Order not found.' })
+        res.json(order)
+    } catch (err) {
+        sendError(res, err, 'update')
+    }
+}
+
+module.exports.deleteKey = async (req, res) => {
+    try {
+        const result = await Order.updateOne({ _id: req.params.id }, { $unset: { [req.body.key]: 1 } })
+        res.json(result)
+    } catch (err) {
+        sendError(res, err, 'deleteKey')
+    }
 }

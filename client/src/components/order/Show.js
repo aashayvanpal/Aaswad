@@ -80,7 +80,10 @@ const ItemShow = ({ type }) => {
     const [phoneNumber, setPhoneNumber] = useState('')
     const [service, setService] = useState(false)
     const [selectedItems, setSelectedItems] = useState([])
-    const [total, setTotal] = useState(0)
+    // total / balance are derived from the persisted order.amount (Group 2.1).
+    // Backend recomputes amount on every save / update, so frontend just reads.
+    const total = order?.amount?.total ?? 0
+    const balance = order?.amount?.balance ?? 0
     const [showTransportForm, setShowTransportForm] = useState(false)
     const [showMiscForm, setShowMiscForm] = useState(false)
     const [showAdvancePaymentForm, setShowAdvancePaymentForm] = useState(false)
@@ -88,7 +91,6 @@ const ItemShow = ({ type }) => {
     const [status, setStatus] = useState('')
     const [rate, setRate] = useState(0)
     const [medium, setMedium] = useState()
-    const [balance, setBalance] = useState('')
     const [miscItems, setMiscParticulars] = useState([])
     const [showMiscTable, setShowMiscTable] = useState(false)
     const [eventOrderRoute, setEventOrderRoute] = useState('')
@@ -101,10 +103,6 @@ const ItemShow = ({ type }) => {
     const dispatch = useDispatch()
     const navigate = useNavigate()
     const [deleteOrder] = useDeleteOrderMutation()
-
-    useEffect(() => {
-        setTotal(calculateTotal)
-    }, [selectedItems])
 
     const singleOrderView = () => {
         console.log('Order Show component mounted !')
@@ -125,7 +123,7 @@ const ItemShow = ({ type }) => {
 
                 let id = order._id
                 let fullName = order.customer.fullName
-                let customer_id = order.customer.customer_id
+                let customer_id = order.customer.customerId
                 let address = order.customer.address
                 let email = order.customer.email
                 let eventName = order.customer.eventName
@@ -178,35 +176,9 @@ const ItemShow = ({ type }) => {
                     setRate(rate)
                     setMedium(medium)
                     setAdvanceAmount(advanceAmount)
-
-                    const orderPrint = {
-                        fullName: fullName,
-                        email: email,
-                        eventDate: eventDate,
-                        eventTime: eventTime,
-                        phoneNumber: phoneNumber,
-                        items: items,
-                        total: total,
-                        id: id,
-                        customer_id: customer_id,
-                        address: address,
-                        eventName: eventName,
-                        numberOfPeople: numberOfPeople,
-                        medium,
-                        rate,
-                        advanceAmount,
-                        service: service,
-                        homeDelivery: homeDelivery,
-                        queries: queries
-                    }
-
-                    console.log('orderPrint to check', orderPrint)
-                    localStorage.setItem("order", JSON.stringify(orderPrint))
-                    console.log('inside transport condition end')
-
+                    // Print/PrintDelivery routes now fetch the order from the
+                    // backend via :id (single source of truth). No localStorage.
                 } else {
-                    console.log('outside transport condition')
-
                     setId(id)
                     setCustomerId(customer_id)
                     setFullName(fullName)
@@ -224,29 +196,6 @@ const ItemShow = ({ type }) => {
                     setService(service)
                     setStatus(status)
                     setAdvanceAmount(advanceAmount)
-                    const orderPrint = {
-                        fullName: fullName,
-                        eventDate: eventDate,
-                        eventTime: eventTime,
-                        phoneNumber: phoneNumber,
-                        email: email,
-                        items: items,
-                        total: total,
-                        address: address,
-                        eventName: eventName,
-                        id: id,
-                        customer_id: customer_id,
-                        numberOfPeople: numberOfPeople,
-                        homeDelivery: homeDelivery,
-                        service: service,
-                        queries: queries,
-                        advanceAmount
-                    }
-
-
-                    console.log('orderPrint', orderPrint)
-                    localStorage.setItem("order", JSON.stringify(orderPrint))
-
                 }
 
             })
@@ -411,40 +360,6 @@ const ItemShow = ({ type }) => {
         }
     }
 
-    const calculateTotal = () => {
-        return selectedItems.reduce((sum, i) => (
-            sum += i.quantity * i.price
-        ), 0)
-    }
-
-    const calculateBalance = () => {
-        console.log('[Balance] calculating | miscItems:', JSON.stringify(miscItems))
-        if (total && rate && advanceAmount) {
-            const balance = rate - advanceAmount + total
-            return balance
-        }
-
-        if (total && rate && !advanceAmount) {
-            console.log("Transportation medium", medium)
-            console.log("Transportation amount", rate)
-            console.log("total", total)
-            const balance = Number(rate) + Number(total)
-            return balance
-        }
-        if (total && !rate && !advanceAmount) {
-            const balance = total
-            return balance
-        }
-        if (advanceAmount) {
-
-            console.log("Advance Payment", advanceAmount)
-        }
-        console.log("Total", total, rate, advanceAmount)
-        console.log("Balance", balance)
-
-        return balance
-    }
-
     const eventTimeCalculate = (time) => {
         const convertedTime = Number(time?.split(':')[0])
         console.log("time :", convertedTime, typeof time);
@@ -563,7 +478,7 @@ const ItemShow = ({ type }) => {
                 homeDelivery: editFields.homeDelivery,
                 service: editFields.service,
                 queries: editFields.queries,
-                customer_id,
+                customerId: customer_id,
             },
             status: editFields.status,
         }, {
@@ -1064,7 +979,7 @@ const ItemShow = ({ type }) => {
                             transportation: { medium, rate },
                             total: total,
                             advancePayment: advanceAmount,
-                            balanceAmount: calculateBalance(),
+                            balanceAmount: balance,
                             miscItems
                         })}>
                             Download bill with items
@@ -1079,7 +994,7 @@ const ItemShow = ({ type }) => {
                             transportation: { rate },
                             total: total,
                             advancePayment: advanceAmount,
-                            balanceAmount: calculateBalance(),
+                            balanceAmount: balance,
                             plateCost: (total / numberOfPeople),
                             miscItems
                         })}>
@@ -1096,7 +1011,7 @@ const ItemShow = ({ type }) => {
                                 transportation: rate,
                                 total: total,
                                 advancePayment: advanceAmount,
-                                balanceAmount: calculateBalance(),
+                                balanceAmount: balance,
                                 plateCost: Math.round(total / numberOfPeople),
                                 miscItems,
                                 medium
@@ -1117,7 +1032,7 @@ const ItemShow = ({ type }) => {
                                     transportation: rate,
                                     total: total,
                                     advancePayment: advanceAmount,
-                                    balanceAmount: calculateBalance(),
+                                    balanceAmount: balance,
                                     plateCost: (total / numberOfPeople),
                                     miscItems
                                 })
@@ -1135,7 +1050,7 @@ const ItemShow = ({ type }) => {
                             transportation: rate,
                             total: total,
                             advancePayment: advanceAmount,
-                            balanceAmount: calculateBalance(),
+                            balanceAmount: balance,
                             plateCost: Math.round(total / numberOfPeople),
                             miscItems,
                             medium

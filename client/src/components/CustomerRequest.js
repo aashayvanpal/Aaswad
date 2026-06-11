@@ -6,6 +6,18 @@ import generateObjectID from '../helperFunctions/generateObjectID';
 import { useSelector, useDispatch } from 'react-redux'
 import { clearCart } from '../store/slices/cartSlice'
 import { useCreateOrderMutation, useUpdateOrderMutation } from '../store/services/ordersApi'
+import { slimOrderPayload } from '../utils/orderPayload'
+import { Snackbar, Alert } from '@mui/material'
+
+// RTK / axios error → human message
+function errorMessage (err) {
+    return (
+        err?.data?.message ||
+        err?.response?.data?.message ||
+        err?.message ||
+        'Something went wrong. Please try again.'
+    )
+}
 
 const CustomerRequest = ({ type = "default" }) => {
     const [username, setUserName] = useState('')
@@ -13,6 +25,7 @@ const CustomerRequest = ({ type = "default" }) => {
     const [phonenumber, setPhoneNumber] = useState('')
     const [address, setAddress] = useState('')
     const [openSubmitEnquiryModal, setOpenSubmitEnquiryModal] = useState(false)
+    const [errorMsg, setErrorMsg] = useState(null)
 
     const dispatch = useDispatch()
     const cartItems = useSelector(state => state.cart.items)
@@ -45,7 +58,7 @@ const CustomerRequest = ({ type = "default" }) => {
         switch (type) {
             case 'eventOrder': {
                 const orderId = generateObjectID()
-                const order = {
+                const order = slimOrderPayload({
                     items: cartItems,
                     customer: customerData,
                     transport,
@@ -53,7 +66,7 @@ const CustomerRequest = ({ type = "default" }) => {
                     misc,
                     status: 'approve',
                     orderId,
-                }
+                })
                 const id = localStorage.getItem('eventId')
                 try {
                     await addEventOrder(id, order)
@@ -61,19 +74,19 @@ const CustomerRequest = ({ type = "default" }) => {
                     dispatch(clearCart())
                 } catch (err) {
                     console.error('[CustomerRequest] addEventOrder failed:', err)
-                    window.alert(err?.response?.data?.message || 'Failed to submit event order. Please try again.')
+                    setErrorMsg(errorMessage(err))
                 }
                 break
             }
             default: {
-                const order = {
+                const order = slimOrderPayload({
                     items: cartItems,
                     customer: customerData,
                     transport,
                     AdvanceAmount,
                     misc,
                     status: 'approve',
-                }
+                })
 
                 if (editingOrder) {
                     try {
@@ -82,8 +95,8 @@ const CustomerRequest = ({ type = "default" }) => {
                         dispatch(clearCart())
                         emailNotify(order)
                     } catch (err) {
-                        console.log(err)
-                        window.alert(err?.data?.message || 'Update failed')
+                        console.error('[CustomerRequest] updateOrder failed:', err)
+                        setErrorMsg(errorMessage(err))
                     }
                 } else {
                     try {
@@ -92,8 +105,8 @@ const CustomerRequest = ({ type = "default" }) => {
                         dispatch(clearCart())
                         emailNotify(order)
                     } catch (err) {
-                        console.log(err)
-                        window.alert(err?.data?.message || 'Order creation failed')
+                        console.error('[CustomerRequest] createOrder failed:', err)
+                        setErrorMsg(errorMessage(err))
                     }
                 }
                 break
@@ -108,6 +121,16 @@ const CustomerRequest = ({ type = "default" }) => {
                 openSubmitEnquiryModal={openSubmitEnquiryModal}
                 userType={userType}
             />
+            <Snackbar
+                open={Boolean(errorMsg)}
+                autoHideDuration={6000}
+                onClose={() => setErrorMsg(null)}
+                anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
+            >
+                <Alert severity="error" variant="filled" onClose={() => setErrorMsg(null)}>
+                    {errorMsg}
+                </Alert>
+            </Snackbar>
         </div>
     )
 }

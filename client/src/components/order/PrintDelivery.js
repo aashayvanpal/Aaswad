@@ -1,48 +1,27 @@
-import React, { useState, useEffect } from 'react'
+import React from 'react'
+import { useParams } from 'react-router-dom'
 import '../../css/Print.scss'
 import diwaliImg from '../../images/diw.jpeg'
 import logo from '../../images/aaswad-logo.svg'
-// Displaying image to center css :
-// display: block;
-//   margin-left: auto;
-//   margin-right: auto;
-//   width: 50%;
-
+import { useGetOrderQuery } from '../../store/services/ordersApi'
+import AsyncBoundary from '../AsyncBoundary'
 
 const OrderPrintDelivery = () => {
+    const { id: orderId } = useParams()
+    const { data: order, isLoading, isError, error } = useGetOrderQuery(orderId)
 
-    const [order, setOrder] = useState({})
-    const [fullName, setFullName] = useState('')
-    const [items, setItems] = useState([])
-    const [eventDate, setEventDate] = useState('')
-    const [phoneNumber, setPhoneNumber] = useState('')
-    const [id, setId] = useState('')
-    const [medium, setMedium] = useState('')
-    const [rate, setRate] = useState(0)
-    const [advanceAmount, setAdvanceAmount] = useState('')
+    if (isLoading || isError || !order) {
+        return <AsyncBoundary isLoading={isLoading} isError={isError} error={error} />
+    }
 
-    useEffect(() => {
-        console.log("inside component did mount")
-
-        let order = JSON.parse(localStorage.getItem('order'))
-        setOrder(order)
-        console.log("order :", order)
-        console.log("state of order :", order)
-
-        const { fullName, items, eventDate, phoneNumber, id, medium, rate, advanceAmount } = JSON.parse(localStorage.getItem('order'))
-        
-        setFullName(fullName)
-        setItems(items)
-        setEventDate(eventDate)
-        setPhoneNumber(phoneNumber)
-        setId(id)
-        setMedium(medium)
-        setRate(rate)
-        setAdvanceAmount(advanceAmount)
-        console.log("items", items)
-        console.log("isArray items", Array.isArray(items))
-        console.log("this.state.order", order)
-    }, [])
+    const fullName = order.customer?.fullName || ''
+    const items = order.items || []
+    const eventDate = order.customer?.eventDate || ''
+    const phoneNumber = order.customer?.phoneNumber || ''
+    const id = order._id
+    const medium = order.transport?.medium || ''
+    const rate = order.transport?.rate || 0
+    const advanceAmount = order.AdvanceAmount
 
     return (
         <div id="Bill-Card">

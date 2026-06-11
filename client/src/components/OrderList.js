@@ -51,11 +51,8 @@ const ACCENT = {
 }
 
 // ── helpers ───────────────────────────────────────────────────────────────────
-const calcOrderTotal = (order) => {
-    const itemsTotal = (order.items || []).reduce((s, i) => s + (i.price || 0) * (i.quantity || 1), 0)
-    const miscTotal  = (order.misc  || []).reduce((s, m) => s + (m.rate  || 0), 0)
-    return itemsTotal + miscTotal + (order.transport?.rate || 0)
-}
+// Read the persisted total (Group 2.1). Backend always stamps this on save.
+const orderTotal = (order) => order?.amount?.total ?? 0
 
 const formatDate = (d) =>
     d ? `${d.substr(8,2)}/${d.substr(5,2)}/${d.substr(0,4)}` : '—'
@@ -335,7 +332,7 @@ const OrderList = () => {
             else next[order._id] = {
                 id: order._id,
                 name: order.customer.fullName,
-                amount: calcOrderTotal(order),
+                amount: orderTotal(order),
                 status: order.status,
             }
             const report = Object.values(next)

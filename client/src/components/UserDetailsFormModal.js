@@ -66,7 +66,7 @@ const UserDetailsFormModal = (props) => {
         console.log('amounts final debug', amounts)
 
         const order = {
-            customer: { customer_id: customerId, fullName: name, email, phoneNumber: phonenumber, address },
+            customer: { customerId, fullName: name, email, phoneNumber: phonenumber, address },
             orderDates,
             total: amounts,
             status: 'approve'

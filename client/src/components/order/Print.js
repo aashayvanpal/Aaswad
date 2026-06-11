@@ -1,46 +1,27 @@
-import React, { useState, useEffect } from 'react'
+import React from 'react'
+import { useParams } from 'react-router-dom'
 import '../../css/Print.scss'
 import diwaliImg from '../../images/diw.jpeg'
 import logo from '../../images/aaswad-logo.svg'
-// Displaying image to center css :
-// display: block;
-//   margin-left: auto;
-//   margin-right: auto;
-//   width: 50%;
+import { useGetOrderQuery } from '../../store/services/ordersApi'
+import AsyncBoundary from '../AsyncBoundary'
 
 const OrderPrint = () => {
+    const { id: orderId } = useParams()
+    const { data: order, isLoading, isError, error } = useGetOrderQuery(orderId)
 
-    const [order, setOrder] = useState({})
-    const [fullName, setFullName] = useState('')
-    const [items, setItems] = useState([])
-    const [eventDate, setEventDate] = useState('')
-    const [phoneNumber, setPhoneNumber] = useState('')
-    const [id, setId] = useState('')
-    const [advanceAmount, setAdvanceAmount] = useState('')
+    if (isLoading || isError || !order) {
+        return <AsyncBoundary isLoading={isLoading} isError={isError} error={error} />
+    }
 
-    useEffect(() => {
-        console.log("inside component did mount")
-        
-        let order = JSON.parse(localStorage.getItem('order'))
-        setOrder(order)
-        console.log("order :", order)
-        console.log("state of order :", order)
-
-        const { fullName, items, eventDate, phoneNumber, id, advanceAmount } = JSON.parse(localStorage.getItem('order'))
-
-        setFullName(fullName)
-        setItems(items)
-        setEventDate(eventDate)
-        setPhoneNumber(phoneNumber)
-        setId(id)
-        setAdvanceAmount(advanceAmount)
-        console.log("items", items)
-        console.log("isArray items", Array.isArray(items))
-        // SET state for advance payment here
-        console.log("------Debug------:", advanceAmount)
-
-        console.log("this.state.advancePayment:", advanceAmount)
-    }, [])
+    const fullName = order.customer?.fullName || ''
+    const items = order.items || []
+    const eventDate = order.customer?.eventDate || ''
+    const phoneNumber = order.customer?.phoneNumber || ''
+    const id = order._id
+    const advanceAmount = order.AdvanceAmount
+    const subtotal = order.amount?.subtotal ?? 0
+    const balance = order.amount?.balance ?? subtotal
 
 
     return (
@@ -81,9 +62,7 @@ const OrderPrint = () => {
                         {advanceAmount ? (<>
                             <tr>
                                 <td colSpan="4" className="print-total-label"> Total</td>
-                                <td className="print-total-value">   &#x20B9; {items.reduce((sum, i) => (
-                                    sum += i.quantity * i.price
-                                ), 0)}/-</td>
+                                <td className="print-total-value">   &#x20B9; {subtotal}/-</td>
                             </tr>
                             <tr>
                                 <td colSpan="4" className="print-total-label"> Advance payment(-)</td>
@@ -92,18 +71,14 @@ const OrderPrint = () => {
 
                             <tr>
                                 <td className="print-balance-row" colSpan="5">Balance:
-                                    &#x20B9; {items.reduce((sum, i) => (
-                                        sum += i.quantity * i.price
-                                    ), -advanceAmount)} /-</td>
+                                    &#x20B9; {balance} /-</td>
                             </tr>
                         </>
                         ) :
                             (
                                 <tr>
                                     <td className="print-balance-row" colSpan="5">Total:
-                                        &#x20B9; {items.reduce((sum, i) => (
-                                            sum += i.quantity * i.price
-                                        ), 0)}/-</td>
+                                        &#x20B9; {subtotal}/-</td>
                                 </tr>
                             )}
                     </tbody>

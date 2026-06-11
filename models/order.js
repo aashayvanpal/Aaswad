@@ -16,11 +16,11 @@ const orderSchema = new Schema({
     transport: {
         medium: {
             type: String,
-            reqiured: true,
+            required: true,
         },
         rate: {
             type: Number,
-            reqiured: true,
+            required: true,
         }
     },
     misc: {
@@ -39,7 +39,7 @@ const orderSchema = new Schema({
         type: String
     },
     customer: {
-        customer_id: {
+        customerId: {
             type: String,
             required: true
         },

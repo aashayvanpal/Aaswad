@@ -55,6 +55,9 @@ router.put('/orders/deleteKey/:id', approveController.deleteKey)
 router.put('/orders/:id', approveController.update)
 router.delete('/orders/:id', approveController.destroy)
 router.get('/api/orders/:id', approveController.show)
+// /myOrders param semantics differ between these two routes:
+//   GET /myOrders/:id        → :id is the CUSTOMER (User) _id; lists their orders
+//   GET /myOrders/show/:id   → :id is an ORDER _id; returns that single order
 router.get('/myOrders/:id', approveController.myOrdersList)
 router.get('/myOrders/show/:id', approveController.show)
 
