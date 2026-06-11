@@ -4,6 +4,11 @@ const Schema = mongoose.Schema
 // Create a categories Schema - with fields like name of type string and required true
 
 const itemSchema = new Schema({
+    catererId: {
+        type: Schema.Types.ObjectId,
+        ref: 'User',
+        index: true
+    },
     name: {
         type: String,
         required: true
@@ -38,6 +43,8 @@ const itemSchema = new Schema({
 
 
 //Create a model called as Category
+itemSchema.plugin(require('./plugins/tenantScope.js'))
+
 const Item = mongoose.model('Item', itemSchema)
 
 module.exports = Item

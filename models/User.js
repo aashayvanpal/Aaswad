@@ -37,6 +37,18 @@ const userSchema = new Schema({
     userType: {
         type: String
     },
+    role: {
+        type: String,
+        enum: ['admin', 'caterer', 'customer'],
+        default: 'caterer',
+        required: true,
+        index: true
+    },
+    catererId: {
+        type: Schema.Types.ObjectId,
+        ref: 'User',
+        index: true
+    },
     address: {
         type: String
     },
@@ -58,12 +70,13 @@ const userSchema = new Schema({
 userSchema.methods.generateToken = function () {
     const user = this
     const tokenData = {
-        _id: user._id,
-        username: user.username,
+        userId: user._id,
+        role: user.role,
+        catererId: user.catererId,
         createdAt: Number(new Date())
     }
 
-    const token = jwt.sign(tokenData, 'jwt@123')
+    const token = jwt.sign(tokenData, process.env.JWT_SECRET)
     user.tokens.push({ token })
 
     return user.save()
@@ -77,21 +90,15 @@ userSchema.methods.generateToken = function () {
 }
 
 
-// pre hooks 
-userSchema.pre('save', function (next) {
+// pre hooks (Mongoose 9: async/promise style only — no `next` callback)
+userSchema.pre('save', async function () {
     const user = this
+    if (user.role === 'caterer' && !user.catererId) {
+        user.catererId = user._id
+    }
     if (user.isNew) {
-
-        bcryptjs.genSalt(1)
-            .then(function (salt) {
-                bcryptjs.hash(user.password, salt)
-                    .then(function (encryptedPassword) {
-                        user.password = encryptedPassword
-                        next()
-                    })
-            })
-    } else {
-        next()
+        const salt = await bcryptjs.genSalt(1)
+        user.password = await bcryptjs.hash(user.password, salt)
     }
 })
 
@@ -132,13 +139,12 @@ userSchema.statics.findByToken = function (token) {
     const User = this
     let tokenData
     try {
-        tokenData = jwt.verify(token, 'jwt@123')
+        tokenData = jwt.verify(token, process.env.JWT_SECRET)
     } catch (err) {
         return Promise.reject(err)
     }
-    // console.log('User :', User)
     return User.findOne({
-        _id: tokenData._id,
+        _id: tokenData.userId,
         'tokens.token': token
     })
 }

@@ -1,11 +1,19 @@
 import React, { useEffect, useState } from "react"
 import axios from "../config/axios.js"
 import "../css/LoginDetails/Signin.scss"
-import { Link } from "react-router-dom"
+import { Link, useLocation } from "react-router-dom"
+import { Snackbar, Alert } from "@mui/material"
 import { getUserDetails } from '../assets/user-functions.js'
 const SignInForm = () => {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const location = useLocation()
+  const reason = location.state?.reason
+  const [notice, setNotice] = useState(
+    reason === 'auth' ? 'Please sign in to continue.' :
+    reason === 'role' ? "You don't have access to that page." :
+    null
+  )
 
   useEffect(() => {
     getUserDetails()
@@ -72,6 +80,16 @@ const SignInForm = () => {
           </h3>
         </div>
       </div>
+      <Snackbar
+        open={Boolean(notice)}
+        autoHideDuration={4000}
+        onClose={() => setNotice(null)}
+        anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
+      >
+        <Alert severity="info" variant="filled" onClose={() => setNotice(null)}>
+          {notice}
+        </Alert>
+      </Snackbar>
     </div>
   )
 }

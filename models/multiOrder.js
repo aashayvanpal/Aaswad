@@ -4,6 +4,11 @@ const Schema = mongoose.Schema
 // Create a Order Schema - with fields 
 
 const orderSchema = new Schema({
+    catererId: {
+        type: Schema.Types.ObjectId,
+        ref: 'User',
+        index: true
+    },
     transport: {
         medium: {
             type: String,
@@ -67,6 +72,8 @@ const orderSchema = new Schema({
 
 
 //Create a model called as Order
+orderSchema.plugin(require('./plugins/tenantScope.js'))
+
 const MultiOrder = mongoose.model('MultiOrder', orderSchema)
 
 module.exports = MultiOrder

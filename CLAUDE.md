@@ -24,6 +24,31 @@ The admin UI should feel like a **well-crafted internal tool built for a single 
 
 The frontend uses **MUI (Material UI) v9** for all UI components. Email notifications are sent via Nodemailer at key order lifecycle events.
 
+## Model Recommendations Per Feature Group
+
+At the **start of every session**, remind the user which model to switch to based on what's being worked on (use `/model` to switch). The mapping:
+
+| Group / work type | Recommended model |
+|---|---|
+| **Group 1 — Foundation** (auth, tenant scoping, JWT, route guards, axios instance) | **Opus 4.7** |
+| **Group 2 — Orders** — audit phase (2.1 amount fix, 2.3 CRUD audit) | **Opus 4.7** |
+| **Group 2 — Orders** — implementation/fix phase | Sonnet 4.6 |
+| **Group 3 — Bills** (design from scratch, preview, WhatsApp flow) | **Opus 4.7** |
+| **Group 4 — Items** (CRUD fixes, redesign) | Sonnet 4.6 |
+| **Group 5 — Customers** | Sonnet 4.6 |
+| **Group 6 — Multi/Event Orders** (flow redesign, architecture decisions) | **Opus 4.7** |
+| **Group 7 — UI/Theme polish** | Sonnet 4.6 |
+| **Group 8 — Dashboard** (design phase) | **Opus 4.7** |
+| **Group 8 — Dashboard** (implementation) | Sonnet 4.6 |
+| **Group 9 — Misc, email templates, static pages** | Sonnet 4.6 |
+| **Hard debugging** (e.g. lunch category bug, `/items/:item_id` 500) | **Opus 4.7** |
+| **Cross-cutting refactors** (theme audit, axios migration) | **Opus 4.7** |
+| **Trivial edits / small UI polish** | Sonnet 4.6 (or Haiku 4.5) |
+
+**Rule of thumb:** Opus for thinking, Sonnet for doing. If a session has both, start in Opus and switch to Sonnet once the plan is locked in.
+
+When the user opens a session and tells me which group/feature we're working on, my **first response must mention** the recommended model so they can run `/model` before we go deep.
+
 ## Commands
 
 ```bash
@@ -91,10 +116,44 @@ Configured in `client/vite.config.mjs`. These path prefixes are proxied to `http
 
 ### Authentication
 
-- JWT tokens generated/verified via instance/static methods on `models/User.js`
-- Middleware in `client/src/middlewares/authentication.js` checks the `x-auth` request header
-- Frontend stores the token in `localStorage` under the key `'token'`
-- RTK Query attaches it automatically via `prepareHeaders` in each API service
+- JWT tokens generated/verified via instance/static methods on `models/User.js`. Secret read from `process.env.JWT_SECRET` — never hardcode.
+- JWT payload: `{ userId, role, catererId, createdAt }`.
+- Middleware in `client/src/middlewares/authentication.js` checks the `x-auth` request header and attaches the User document to `req.user`.
+- Frontend stores the token in `localStorage` under the key `'token'`.
+- RTK Query attaches it automatically via `prepareHeaders` in each API service.
+
+### Tenant Scoping (multi-caterer SaaS)
+
+The app is a multi-tenant SaaS — every order, item, customer, etc. belongs to one caterer via a `catererId` field. Cross-tenant data leaks are prevented by a single mechanism, not by per-controller filters.
+
+**How it works:**
+
+1. `authenticateUser` resolves the JWT → `req.user`.
+2. `tenantContext` middleware (`client/src/middlewares/tenantContext.js`) stores `{ userId, role, catererId }` in a Node.js `AsyncLocalStorage` (ALS) for the duration of the request.
+3. The `tenantScope` Mongoose plugin (`models/plugins/tenantScope.js`) is applied to every tenant-owned schema. It hooks `pre('find'/'findOne'/'updateOne'/'updateMany'/'deleteOne'/'deleteMany'/'count*'/...)` and reads `catererId` from ALS, auto-injecting it into the query.
+4. `pre('save')` and `pre('insertMany')` hooks auto-stamp `catererId` on new documents.
+5. `role === 'admin'` bypasses scoping (cross-tenant visibility).
+6. If ALS is empty (public route), the plugin does nothing — public routes must not query tenant data, or must scope explicitly.
+
+**Route structure (`client/src/config/routes.js`):**
+
+```
+PUBLIC routes (no auth):
+  usersRouter (/register, /login, /account, /logout — /account & /logout auth themselves)
+  /contactus
+  /sendEmail/forgotPassword
+GATE: router.use(authenticateUser, tenantContext)
+PROTECTED routes: everything below (orders, items, customers, multiOrders, eventOrders, ingredients, /sendEmail/*)
+```
+
+**Tenant-owned models (have `catererId`, get the plugin):** `Order`, `Item`, `Customer`, `MultiOrder`, `EventOrder`, `Ingredient`, `Query`.
+
+**Plugin caveats:**
+
+- **Aggregation pipelines bypass query hooks.** If you write `Model.aggregate([...])`, prepend a `$match: { catererId: req.user.catererId }` stage yourself.
+- **`.populate()` runs as a separate query** — it goes through hooks, so it's also scoped automatically. Good.
+- **Never bypass the plugin** by writing `.find({ catererId: someOtherId })` to peek at another caterer's data. If you set `catererId` explicitly the plugin respects you (assumes you know what you're doing) — so only do this for admin tools.
+- **New schemas must call `schema.plugin(require('./plugins/tenantScope.js'))`** before `mongoose.model(...)`. Otherwise the model is not scoped — a tenant leak waiting to happen.
 
 ### Frontend API Layer
 
@@ -603,6 +662,12 @@ Act as a Principal Backend Architect designing secure, scalable APIs for a Node.
 ### Constraints
 
 - **Error handling**: Every async function, API route, and Mongoose query must have structured `try/catch` with descriptive `console.error('[ControllerName]', err)` logging
+- **Secrets / `.env` policy**:
+  - **If you spot a hardcoded secret (JWT secret, API key, DB password, OAuth token, signing key, etc.) anywhere in the codebase, stop and flag it to the user immediately** — do not silently leave it, and do not fix it without surfacing it first.
+  - All secrets live in `.env` (already gitignored). Reference via `process.env.NAME`.
+  - Every new env var must also be added to `.env.example` with a placeholder value so the schema is documented.
+  - Never log secrets, never commit them, never echo them in error messages.
+  - On startup (`server.js`), fail fast with a clear error if a required env var is missing — don't fall back to a default.
 - **Security**: Rate-limiting on sensitive routes, strict input validation/sanitization, proper JWT auth scope checks via `authentication.js` middleware
 - **MongoDB/Mongoose**: Use proper indexing, avoid unbounded queries (always paginate list endpoints), use `.lean()` for read-only queries, avoid N+1 by using `.populate()` selectively
 - **Performance**: No synchronous blocking operations. Avoid loading entire collections into memory

@@ -3,6 +3,7 @@ import React, { lazy, Suspense } from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import Header from './components/Header.js'
 import MainLayout from "./components/MainLayout.js";
+import { CatererRoute } from "./auth/RequireAuth.jsx";
 import "./css/app-css.scss";
 import "./css/HomePage/header.scss";
 import { appVersion } from './config/main.client.js'
@@ -96,8 +97,8 @@ function App() {
                   {/* Special */}
                   <Route path="/users/add" element={<AddUserData />} />
 
-                  {/* Admin pages — shared MainLayout (Header + collapsible sidebar) */}
-                  <Route element={<MainLayout />}>
+                  {/* Admin pages — shared MainLayout (Header + collapsible sidebar). Caterer-only. */}
+                  <Route element={<CatererRoute><MainLayout /></CatererRoute>}>
                     <Route path="/dashboard" element={
                       <><h1 style={{ backgroundColor: "green" }}>Dashboard:</h1><Dashboard /></>
                     } />

@@ -1,5 +1,13 @@
 require('dotenv').config()
 
+// Fail fast if required env vars are missing
+const requiredEnv = ['MONGODB_URL', 'JWT_SECRET']
+const missingEnv = requiredEnv.filter((name) => !process.env[name])
+if (missingEnv.length > 0) {
+    console.error(`[server] Missing required env vars: ${missingEnv.join(', ')}. Check .env against .env.example.`)
+    process.exit(1)
+}
+
 // Make Web Crypto API available globally (required by mongodb driver 7.x on Node 18)
 if (typeof crypto === 'undefined') {
     global.crypto = require('crypto').webcrypto

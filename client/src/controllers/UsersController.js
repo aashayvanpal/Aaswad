@@ -56,8 +56,8 @@ router.post('/login', function (req, res) {
 
         })
         .catch(function (err) {
-            console.log("caught error in login")
-            res.send("sorry there is error caught:" + err)
+            console.error('[Login] error:', err)
+            res.status(500).send({ error: err?.message || String(err) })
         })
 }
 )
@@ -66,8 +66,16 @@ router.post('/login', function (req, res) {
 // localhost:3001/users/account
 router.get('/account', authenticateUser, function (req, res) {
     const { user } = req
-    console.log("user-data: ", user.userType)
-    res.send({ username: user.username, email: user.email, phonenumber: user.phonenumber, address: user.address, userType: user.userType, id: user._id })
+    res.send({
+        id: user._id,
+        username: user.username,
+        email: user.email,
+        phonenumber: user.phonenumber,
+        address: user.address,
+        userType: user.userType,
+        role: user.role,
+        catererId: user.catererId
+    })
 })
 
 // localhost:3001/users/logout

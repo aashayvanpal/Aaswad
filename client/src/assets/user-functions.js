@@ -1,15 +1,11 @@
 import axios from '../config/axios.js'
 
-function getUserDetails() {
-    return new Promise((resolve, reject) => {
-        axios.get('/account', {
-            headers: { 'x-auth': localStorage.getItem('token') }
-        })
-            .then(dataRequest => {
-                resolve(dataRequest.data)
-            })
-            .catch(err => reject(err))
-    })
+/**
+ * Fetch the logged-in user's profile from /account.
+ * Returns: { id, username, email, phonenumber, address, userType, role, catererId }
+ * Throws on 401 (interceptor will redirect to /Signin).
+ */
+export async function getUserDetails () {
+    const res = await axios.get('/account')
+    return res.data
 }
-
-export { getUserDetails }

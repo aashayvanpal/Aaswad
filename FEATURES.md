@@ -1,0 +1,202 @@
+# Aaswad — Feature Tracker
+
+Living source of truth for all planned work. Updated as features move through the pipeline.
+
+**Status legend:** ⬜ Not started · 🟡 In progress · ✅ Done · ⏸ Blocked / waiting on decision · ❄ Deferred
+
+---
+
+## Architectural Foundations (Decided)
+
+| Decision | Choice | Notes |
+|---|---|---|
+| **User hierarchy** | 3-tier: Admin → Caterer → Customer | Multi-tenant SaaS |
+| **Tenant scoping** | `catererId` field on every tenant-owned document | Simpler than DB-per-tenant |
+| **Legacy data** | All existing orders/items/customers assigned to the single existing caterer (you) | One-time backfill migration |
+| **TypeScript** | Gradual — new files `.tsx`, convert existing when touched | No dedicated migration pass |
+| **Root-cause fixing** | Always preferred over patching symptoms | |
+| **UI framework** | MUI v9 + SCSS only | No Tailwind / styled-components |
+| **API caching** | RTK Query (already started with `ordersApi`) | Migrate remaining resources |
+| **API loading pattern** | Loader → fade-in success → `<Alert>` error — reusable across every page | Build once, apply everywhere |
+
+## Open Decisions (Deferred — Not Blocking)
+
+| Decision | Resolve when | Options |
+|---|---|---|
+| Customer-to-caterer linkage | Second caterer onboards | Subdomain · URL path slug · QR code · login-time pick |
+| Admin (tier-1) UI structure | After caterer SaaS works | Separate `/platform-admin/*` group · Separate app |
+| Caterer signup flow | Before going public | Self-service with payment · Admin-creates manually |
+| Customer accounts | Group 5 (Customers) | Required login · Guest checkout · Both |
+| WhatsApp bill delivery | Group 3 (Bills) | `wa.me` link · Web Share API · PDF + share |
+| Backup storage | Group 9 (Backup) | Local JSON · S3 · Mongo dump · email-to-self |
+
+---
+
+## Group 1 — Foundation ✅ (See `docs/GROUP_1_FOUNDATION.md` for notes)
+
+Everything else depends on this. Auth, scoping, reusable patterns.
+
+| # | Feature | Status | Notes |
+|---|---|---|---|
+| 1.1 | Add `role` field to User model (`admin` / `caterer` / `customer`) | ✅ | enum + index |
+| 1.2 | Add `catererId` field to all tenant-owned models (`Order`, `Item`, `Customer`, `MultiOrder`, `EventOrders`, `Ingredient`, `Query`) | ✅ | indexed |
+| 1.3 | Legacy data migration script — backfill `catererId` on existing records | ✅ | `scripts/backfillCatererId.js` |
+| 1.4 | JWT payload includes `{ userId, role, catererId }` | ✅ | secret moved to env |
+| 1.5 | Backend tenant-scoping middleware — auto-filter every query by `req.user.catererId` | ✅ | ALS + Mongoose plugin |
+| 1.6 | Frontend route guards: `<AdminRoute>`, `<CatererRoute>`, `<CustomerRoute>` | ✅ | `client/src/auth/` |
+| 1.7 | Redirect to `/signin` when token missing / expired | ✅ | axios 401 interceptor + RequireAuth |
+| 1.8 | Axios instance with base URL + auth interceptor + error interceptor | ✅ | `client/src/config/axios.js` |
+| 1.9 | `BASE_URL` config constant for deployment flexibility | ✅ | `VITE_API_BASE_URL` |
+| 1.10 | `getUserDetails` reusable util (audit if it exists first) | ✅ | cleaned up |
+| 1.11 | Reusable mobile number validation util | ✅ | `client/src/utils/validation.js` |
+| 1.12 | Reusable API call pattern (loading skeleton → fade-in → `<Alert>` error) | ✅ | `client/src/components/AsyncBoundary.jsx` |
+| 1.13 | TypeScript setup (tsconfig, vite.config update, allowJs) | ✅ | already configured; 4 `.tsx` files in repo |
+
+---
+
+## Group 2 — Orders ⬜
+
+| # | Feature | Status | Notes |
+|---|---|---|---|
+| 2.1 | Fix amount calculation — save total in DB, read from DB (not React-side) | ⬜ | Data integrity bug |
+| 2.2 | Strip redundant fields from order payload (event/multidate leftovers) | ⏸ | User will specify exact fields |
+| 2.3 | Complete CRUD orders audit (list, create, edit, delete) | ⬜ | |
+| 2.4 | Reorder feature — copy items to cart + allow edits before resubmit | ⬜ | |
+| 2.5 | Filter orders by date range | ⬜ | Admin list page |
+| 2.6 | Orders scoped to logged-in caterer only | ⬜ | Depends on Group 1 |
+
+---
+
+## Group 3 — Bills ⬜
+
+| # | Feature | Status | Notes |
+|---|---|---|---|
+| 3.1 | Professional bill design (NOT AI-generated look) | ⬜ | Design from scratch |
+| 3.2 | Bill preview before print/send | ⬜ | |
+| 3.3 | WhatsApp bill generation | ⏸ | Mechanism TBD |
+| 3.4 | Bill correctly shows items, transport, misc, advance, totals | ⬜ | |
+
+---
+
+## Group 4 — Items ⬜
+
+| # | Feature | Status | Notes |
+|---|---|---|---|
+| 4.1 | Fix 500 error on `/items/:item_id` | ⬜ | Backend bug |
+| 4.2 | CRUD items complete fix (incl. lunch category bug) | ⬜ | Repro needed |
+| 4.3 | `/items` page complete redesign (card grid, gold/dark brand) | ⬜ | After CRUD fix |
+| 4.4 | `/items/:item_id` detail page redesign | ⬜ | |
+| 4.5 | `/items/add` and `/items/edit/:item_id` redesign | ⬜ | |
+| 4.6 | Clear button on `/items` (admin) | ⬜ | |
+| 4.7 | Sort items on `/items` | ⬜ | |
+
+---
+
+## Group 5 — Customers ⬜
+
+| # | Feature | Status | Notes |
+|---|---|---|---|
+| 5.1 | `customersApi.js` RTK Query service + register in store | ⬜ | |
+| 5.2 | CRUD customers — complete audit + fix | ⬜ | |
+| 5.3 | Customer detail page shows all orders filtered to that customer | ⬜ | Inline list |
+| 5.4 | Clicking an order in customer view → `/orders/:id` | ⬜ | |
+| 5.5 | Customer time/history view | ⬜ | Part of 5.3 |
+| 5.6 | Search customer by address | ⬜ | |
+| 5.7 | Embedded OpenStreetMap on delivery address (order detail + customer view) | ⬜ | No API key needed |
+| 5.8 | Multi-order also creates/links customer record (parity with single order) | ⬜ | Cross-cuts Group 6 |
+
+---
+
+## Group 6 — Multi & Event Orders ⬜
+
+| # | Feature | Status | Notes |
+|---|---|---|---|
+| 6.1 | Walkthrough multi-order flow with user, then propose redesign | ⏸ | Needs your input |
+| 6.2 | Walkthrough event-order flow with user, then propose redesign | ⏸ | Needs your input |
+| 6.3 | `multiOrdersApi.js` RTK Query + register | ⬜ | |
+| 6.4 | `eventOrdersApi.js` RTK Query + register | ⬜ | |
+| 6.5 | CRUD multi-orders | ⬜ | |
+| 6.6 | CRUD event orders | ⬜ | |
+
+---
+
+## Group 7 — UI/UX & Theme Polish ⬜
+
+Cross-cutting — done alongside other groups + a final sweep.
+
+| # | Feature | Status | Notes |
+|---|---|---|---|
+| 7.1 | Full dark/light theme audit (every page, no hardcoded hex) | ⬜ | |
+| 7.2 | Mobile responsiveness — every page (tables → cards on xs/sm) | ⬜ | |
+| 7.3 | Layout & font family fixes | 🟡 | Cormorant + DM Sans done; audit ongoing |
+| 7.4 | RTK Query caching tuned (`keepUnusedDataFor`, invalidation tags) | ⬜ | After all APIs migrated |
+| 7.5 | `/signin` full-page background fix | ⬜ | |
+
+---
+
+## Group 8 — Dashboard & Analytics ⬜
+
+| # | Feature | Status | Notes |
+|---|---|---|---|
+| 8.1 | Dashboard — revenue graphs, order counts, profit/loss | ⏸ | Discuss data model |
+| 8.2 | Report generation (date range, export) | ⬜ | |
+
+---
+
+## Group 9 — Backup, Queries, Email, Misc ⬜
+
+| # | Feature | Status | Notes |
+|---|---|---|---|
+| 9.1 | Backup/restore — full DB export (orders, items, customers, queries) | ⏸ | Format TBD |
+| 9.2 | Monthly backup reminder | ⬜ | After 9.1 |
+| 9.3 | `/queries` section — review + fix complete feature | ⬜ | Discuss state first |
+| 9.4 | Contact-us form → query submission → visible in `/queries` (CRUD + validation) | ⬜ | |
+| 9.5 | Email — Welcome (new account) | ⬜ | |
+| 9.6 | Email — Order placed (to customer) | ⬜ | |
+| 9.7 | Email — Admin notification: new order received | ⬜ | |
+| 9.8 | Email — Order approved + billing estimation | ⬜ | |
+| 9.9 | Email — Order rejected | ⬜ | |
+| 9.10 | Email — Order completed | ⬜ | |
+| 9.11 | Email — Bill | ⬜ | |
+| 9.12 | Email — Account deletion | ⬜ | |
+| 9.13 | Email — Forgot password + edit | ⬜ | |
+| 9.14 | `/signin` — 3 options to buy a caterer account | ⏸ | Pricing TBD |
+| 9.15 | `/signup` page | ⬜ | |
+| 9.16 | User profile image at top right | ⬜ | |
+| 9.17 | About us page (read-only) | ⬜ | |
+| 9.18 | Dockerize application | ⬜ | After app stable |
+| 9.19 | `<a href="tel:...">` and `<a href="mailto:...">` on `/contact` | ⬜ | Quick win |
+
+---
+
+## Advanced / Future ❄
+
+Not now. Listed so they're tracked.
+
+- WhatsApp integration (updates microservice + AI bot)
+- SMS integration (updates microservice)
+- Payment gateway — request money via WhatsApp with bill integration
+- AI recommendation system
+- AI RAG for order search
+- Voice agent (Marathi + English)
+- Live map tracking for delivery
+- Offline data sync (keep data, sync when internet back)
+- Ingredients calculator (number of people → ingredient quantities)
+- Seasonal deals (modak etc.) with status like WhatsApp
+- Order cancellation flow (with admin notification + time-window restriction)
+- Customer feedback shown on `/orders/:id`
+- Menu card PDF generator (download + DB store)
+- Menu card "awesome catering" animations
+- Tooltips — "How it works" (final polish step)
+- Image migration — move `/src/images` → `/public/images` (reminder only)
+- AI customer targeting by sales
+- Raw material usage metrics
+
+---
+
+## Working Notes
+
+- Sessions should be scoped to one group at a time (or a coherent slice) to keep PRs reviewable.
+- Every feature touch should leave the file in better shape — convert `.js` → `.tsx` opportunistically.
+- Never let a bug fix become a refactor unless explicitly scoped.
+- Update this file when starting a feature (⬜ → 🟡) and when shipping (🟡 → ✅).

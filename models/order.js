@@ -4,6 +4,11 @@ const Schema = mongoose.Schema
 // Create a Order Schema - with fields 
 
 const orderSchema = new Schema({
+    catererId: {
+        type: Schema.Types.ObjectId,
+        ref: 'User',
+        index: true
+    },
     items: {
         type: Array,
         required: true
@@ -88,6 +93,8 @@ const orderSchema = new Schema({
 
 
 //Create a model called as Order
+orderSchema.plugin(require('./plugins/tenantScope.js'))
+
 const Order = mongoose.model('Order', orderSchema)
 
 module.exports = Order
