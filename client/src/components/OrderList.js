@@ -294,8 +294,8 @@ const OrderList = () => {
     const [approves,   setApproves]   = useState([])
     const [confirmed,  setConfirmed]  = useState([])
     const [completed,  setCompleted]  = useState([])
-    const [startDateFrom, setStartDateFrom] = useState(new Date())
-    const [startDateTo,   setStartDateTo]   = useState(new Date())
+    const [startDateFrom, setStartDateFrom] = useState(null)
+    const [startDateTo,   setStartDateTo]   = useState(null)
     const [selectMode, setSelectMode] = useState(false)
     const [selected,   setSelected]   = useState({})
     const [reportingState, setReportingState] = useState([])
@@ -407,17 +407,24 @@ const OrderList = () => {
             return 0
         }))
 
-    const handleDateChange = (date, setFn) => {
-        setFn(date)
-        setCompleted((ordersData || []).filter(o => o.status === 'completed').filter(o =>
-            new Date(startDateFrom) <= new Date(o.customer.eventDate) &&
-            new Date(startDateTo)   >= new Date(o.customer.eventDate)
-        ))
+    // Date range filter — null means "no filter on that bound".
+    const inDateRange = (order) => {
+        const d = new Date(order.customer?.eventDate)
+        if (startDateFrom) {
+            const from = new Date(startDateFrom); from.setHours(0, 0, 0, 0)
+            if (d < from) return false
+        }
+        if (startDateTo) {
+            const to = new Date(startDateTo); to.setHours(23, 59, 59, 999)
+            if (d > to) return false
+        }
+        return true
     }
 
-    const filteredConfirmed = confirmed.filter(o =>
+    const filteredApproves   = approves.filter(inDateRange)
+    const filteredConfirmed  = confirmed.filter(inDateRange).filter(o =>
         o.customer.fullName.toLowerCase().includes(searchConfirmed.toLowerCase()))
-    const filteredCompleted = completed.filter(o =>
+    const filteredCompleted  = completed.filter(inDateRange).filter(o =>
         o.customer.fullName.toLowerCase().includes(searchCompleted.toLowerCase()))
 
     if (isLoading) return (
@@ -474,9 +481,9 @@ const OrderList = () => {
                         </Typography>
                         <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', gap: 0.8 }}>
                             {[
-                                { label: 'Pending',   count: approves.length,  accent: ACCENT.pending },
-                                { label: 'Confirmed', count: confirmed.length, accent: ACCENT.confirmed },
-                                { label: 'Completed', count: completed.length, accent: ACCENT.completed },
+                                { label: 'Pending',   count: filteredApproves.length,  accent: ACCENT.pending },
+                                { label: 'Confirmed', count: filteredConfirmed.length, accent: ACCENT.confirmed },
+                                { label: 'Completed', count: filteredCompleted.length, accent: ACCENT.completed },
                             ].map(({ label, count, accent }) => (
                                 <Box key={label} sx={{
                                     display: 'flex', alignItems: 'center', gap: 0.7,
@@ -518,6 +525,33 @@ const OrderList = () => {
                         {selectMode && <ReportModal report={reportingState} buttonLabel="Report" />}
                     </Stack>
                 </Stack>
+
+                {/* ── Global date range filter (applies to all sections) ── */}
+                <LocalizationProvider dateAdapter={AdapterDateFns}>
+                    <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ alignItems: 'center', gap: 1, mt: 2, flexWrap: 'wrap' }}>
+                        <DatePicker
+                            label="From"
+                            value={startDateFrom}
+                            onChange={setStartDateFrom}
+                            slotProps={{ textField: { size: 'small', sx: { width: { xs: '100%', sm: 160 } } } }}
+                        />
+                        <DatePicker
+                            label="To"
+                            value={startDateTo}
+                            onChange={setStartDateTo}
+                            slotProps={{ textField: { size: 'small', sx: { width: { xs: '100%', sm: 160 } } } }}
+                        />
+                        {(startDateFrom || startDateTo) && (
+                            <Button
+                                size="small"
+                                onClick={() => { setStartDateFrom(null); setStartDateTo(null) }}
+                                sx={{ color: GOLD, fontSize: '0.85rem', textTransform: 'none' }}
+                            >
+                                Clear filter
+                            </Button>
+                        )}
+                    </Stack>
+                </LocalizationProvider>
             </Box>
 
             {/* ══ PENDING APPROVAL ══════════════════════════════════════════ */}
@@ -525,7 +559,7 @@ const OrderList = () => {
                 accent={ACCENT.pending}
                 icon={<HourglassEmptyIcon sx={{ fontSize: '1.3rem' }} />}
                 label="Pending Approval"
-                count={approves.length}
+                count={filteredApproves.length}
                 isDark={isDark}
                 animDelay={0.04}
                 cardBg={cardBg}
@@ -539,9 +573,9 @@ const OrderList = () => {
             >
                 {/* Mobile */}
                 <Box sx={{ display: { xs: 'block', md: 'none' } }}>
-                    {approves.length === 0
+                    {filteredApproves.length === 0
                         ? <EmptyState label="No pending orders" />
-                        : approves.map((item, i) => (
+                        : filteredApproves.map((item, i) => (
                             <OrderCard key={item._id} item={item} i={i} accent={ACCENT.pending} isDark={isDark}
                                 selectMode={selectMode} isSelected={!!selected[item._id]} onSelect={toggleSelect}
                                 note={item.customer.queries}
@@ -556,9 +590,9 @@ const OrderList = () => {
                     <Table>
                         <TableHd accent={ACCENT.pending} showSelect={selectMode} cols={['#', 'Date', 'Customer', 'Actions']} isDark={isDark} />
                         <TableBody>
-                            {approves.length === 0
+                            {filteredApproves.length === 0
                                 ? <TableRow><TableCell colSpan={selectMode ? 5 : 4}><EmptyState label="No pending orders" /></TableCell></TableRow>
-                                : approves.map((item, i) => (
+                                : filteredApproves.map((item, i) => (
                                     <OrderRow key={item._id} item={item} i={i} accent={ACCENT.pending}
                                         isDark={isDark} isSelected={!!selected[item._id]} onSelect={toggleSelect}
                                         showSelect={selectMode}
@@ -576,7 +610,7 @@ const OrderList = () => {
                 accent={ACCENT.confirmed}
                 icon={<TaskAltIcon sx={{ fontSize: '1.3rem' }} />}
                 label="Confirmed"
-                count={confirmed.length}
+                count={filteredConfirmed.length}
                 isDark={isDark}
                 animDelay={0.14}
                 cardBg={cardBg}
@@ -648,7 +682,7 @@ const OrderList = () => {
                 accent={ACCENT.completed}
                 icon={<InventoryIcon sx={{ fontSize: '1.3rem' }} />}
                 label="Completed"
-                count={completed.length}
+                count={filteredCompleted.length}
                 isDark={isDark}
                 animDelay={0.24}
                 cardBg={cardBg}
@@ -659,16 +693,6 @@ const OrderList = () => {
                             onChange={e => setSearchCompleted(e.target.value)}
                             accent={ACCENT.completed}
                         />
-                        <LocalizationProvider dateAdapter={AdapterDateFns}>
-                            <DatePicker label="From" value={startDateFrom}
-                                onChange={e => handleDateChange(e, setStartDateFrom)}
-                                slotProps={{ textField: { size: 'small', sx: { width: { xs: '100%', sm: 150 }, '& .MuiOutlinedInput-root': { borderRadius: 2, fontSize: '0.9rem' } } } }}
-                            />
-                            <DatePicker label="To" value={startDateTo}
-                                onChange={e => handleDateChange(e, setStartDateTo)}
-                                slotProps={{ textField: { size: 'small', sx: { width: { xs: '100%', sm: 150 }, '& .MuiOutlinedInput-root': { borderRadius: 2, fontSize: '0.9rem' } } } }}
-                            />
-                        </LocalizationProvider>
                         <SortButtons
                             accent={ACCENT.completed} isDark={isDark}
                             onAsc={() => sortList(setCompleted, completed, 'asc')}
