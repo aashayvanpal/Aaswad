@@ -1,8 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import axios from '../config/axios';
 import CustomerForm from './customer/Form.js'
-import { addEventOrder } from '../apis/eventOrders';
-import generateObjectID from '../helperFunctions/generateObjectID';
 import { useSelector, useDispatch } from 'react-redux'
 import { clearCart, setEventId } from '../store/slices/cartSlice'
 import { useCreateOrderMutation, useUpdateOrderMutation } from '../store/services/ordersApi'
@@ -81,26 +79,10 @@ const CustomerRequest = ({ type = "default" }) => {
 
         switch (type) {
             case 'eventOrder': {
-                // Legacy path — kept for backward compat; new event flow uses eventId in Redux
-                const orderId = generateObjectID()
-                const order = slimOrderPayload({
-                    items: cartItems,
-                    customer: customerData,
-                    transport,
-                    AdvanceAmount,
-                    misc,
-                    status: 'approve',
-                    orderId,
-                })
-                const id = localStorage.getItem('eventId')
-                try {
-                    await addEventOrder(id, order)
-                    localStorage.removeItem('eventId')
-                    dispatch(clearCart())
-                } catch (err) {
-                    console.error('[CustomerRequest] addEventOrder failed:', err)
-                    setErrorMsg(errorMessage(err))
-                }
+                // This path should no longer be reached — the event flow now sets
+                // eventId in Redux (handled above) and routes through /request.
+                // If we land here, it means eventId was not set. Show a clear error.
+                setErrorMsg('No event selected. Go back to the event page and click "Add Sub-order".')
                 break
             }
             default: {
