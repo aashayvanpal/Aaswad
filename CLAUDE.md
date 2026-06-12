@@ -566,6 +566,21 @@ Two-panel MUI Dialog:
 - Right: detail panel showing phone numbers as clickable Chips and addresses as clickable cards
 - Confirm button disabled until customer + phone + address all selected
 
+### Bills (Group 3)
+
+**One builder, two kinds.** `assets/generateBill/buildBill.js` exports `buildBillDoc(order, { variant })` → a jsPDF doc. It is the single source of truth for customer bills — it replaced 5 copy-pasted PDF "types" + 2 HTML print views, all of which only differed by which optional rows showed.
+
+- `variant: 'itemized'` (default) — every dish listed with qty/rate/amount.
+- `variant: 'perPlate'` — one line: `meal · N plates · rate/plate · amount`, where **rate/plate = `order.amount.subtotal ÷ numberOfPeople`** (kept to 2dp so rate × plates reconciles to the amount). This is the per-plate catering quote.
+
+Both share the framed gold/cream design, customer/event meta, and the misc/transport/advance/balance summary. **All money reads from the persisted `order.amount` (Group 2.1) — never recomputed**, except the per-plate rate division.
+
+- **Preview/print/send:** `components/order/BillPreviewDialog.jsx` — builds the doc once, shows the literal PDF in an `<iframe>` (true WYSIWYG), with Download / Print / Send-on-WhatsApp. WhatsApp uses Web Share API (shares the real PDF File on supported devices) → falls back to download + `wa.me` chat with a text summary.
+- **Order detail wiring:** `order/Show.js` has two buttons — *Itemized Bill* and *Per-plate Bill* — each opening `BillPreviewDialog` with that variant.
+- **Dates:** orders store `eventDate` in mixed formats across history (ISO on new orders, `DD-MM-YYYY` on ~23 legacy ones). `parseEventDate()` in buildBill tries known formats then a loose parse — never print "Invalid date".
+- **Geometry note:** A4 mm coords. Footer text is pinned above the inner frame line (≈`PH-36`); the summary box page-breaks before `PH-36` and autoTable reserves `bottom: 32` so long item lists never overlap the footer. If you move the frame or footer, keep these in sync.
+- `blocks/`, `images/`, and `multiOrder/` under `generateBill/` are kept for the (not-yet-rebuilt) multi-order bills — Group 6.
+
 ---
 
 ## Error Handling

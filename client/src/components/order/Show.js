@@ -42,11 +42,7 @@ import updateIcon from '../../images/update-icon.jpg'
 import advanceIcon from '../../images/payment-icon.png'
 import transportIcon from '../../images/transport-icon.png'
 import backIcon from '../../images/back-icon.png'
-import downloadBill from '../../assets/generateBill'
-import downloadType1Bill from '../../assets/generateBill/types/common-type1.js'
-import downloadType2Bill from '../../assets/generateBill/types/common-type2.js'
-import downloadType3Bill from '../../assets/generateBill/types/common-type3.js'
-import downloadCustomBill from '../../assets/generateBill/types/custom.js'
+import BillPreviewDialog from './BillPreviewDialog.jsx'
 import MiscTable from './MiscTable.js'
 import { updateEventOrder, deleteFieldFromEventOrder } from '../../apis/eventOrders.js'
 import moment from 'moment'
@@ -112,6 +108,7 @@ const ItemShow = ({ type }) => {
     const [deleteOrder] = useDeleteOrderMutation()
     const [updateOrder] = useUpdateOrderMutation()
     const [errorMsg, setErrorMsg] = useState(null)
+    const [billVariant, setBillVariant] = useState(null) // 'itemized' | 'perPlate' | null
 
     // Single patch helper for sub-edits (transport, advance, misc, status, etc).
     // Persists via RTK so cache invalidates everywhere; refreshes local `order`
@@ -954,93 +951,20 @@ const ItemShow = ({ type }) => {
                     <Divider sx={{ my: 2.5 }} />
 
                     <p className="mos__section-label">
-                        Bill Downloads
+                        Bill
                     </p>
                     <div className="mos__admin-actions">
-                        <button className="mos__action-btn mos__action-btn--secondary" onClick={() => downloadBill({
-                            name: fullName,
-                            date: eventDateNew,
-                            mobile: phoneNumber,
-                            items: selectedItems,
-                            transportation: { medium, rate },
-                            total: total,
-                            advancePayment: advanceAmount,
-                            balanceAmount: balance,
-                            miscItems
-                        })}>
-                            Download bill with items
+                        <button
+                            className="mos__action-btn"
+                            onClick={() => setBillVariant('itemized')}
+                        >
+                            Itemized Bill
                         </button>
-                        <button className="mos__action-btn mos__action-btn--secondary" onClick={() => downloadType1Bill({
-                            name: fullName,
-                            date: eventDateNew,
-                            particulars: eventTimeCalculate(eventTime),
-                            numberOfPeople,
-                            mobile: phoneNumber,
-                            items: selectedItems,
-                            transportation: { rate },
-                            total: total,
-                            advancePayment: advanceAmount,
-                            balanceAmount: balance,
-                            plateCost: (total / numberOfPeople),
-                            miscItems
-                        })}>
-                            Download Type1 bill
-                        </button>
-                        {medium && !advanceAmount && (
-                            <button className="mos__action-btn mos__action-btn--secondary" onClick={() => downloadType2Bill({
-                                name: fullName,
-                                date: eventDateNew,
-                                particulars: eventTimeCalculate(eventTime),
-                                numberOfPeople,
-                                mobile: phoneNumber,
-                                items: selectedItems,
-                                transportation: rate,
-                                total: total,
-                                advancePayment: advanceAmount,
-                                balanceAmount: balance,
-                                plateCost: Math.round(total / numberOfPeople),
-                                miscItems,
-                                medium
-                            })}>
-                                Download Type2 bill
-                            </button>
-                        )}
-                        {medium && advanceAmount && (
-                            <button className="mos__action-btn mos__action-btn--secondary" onClick={() => {
-                                downloadType3Bill({
-                                    name: fullName,
-                                    date: eventDateNew,
-                                    particulars: eventTimeCalculate(eventTime),
-                                    numberOfPeople,
-                                    mobile: phoneNumber,
-                                    items: selectedItems,
-                                    transportation: rate,
-                                    total: total,
-                                    advancePayment: advanceAmount,
-                                    balanceAmount: balance,
-                                    plateCost: (total / numberOfPeople),
-                                    miscItems
-                                })
-                            }}>
-                                Download Type3 bill
-                            </button>
-                        )}
-                        <button className="mos__action-btn mos__action-btn--secondary" onClick={() => downloadCustomBill({
-                            name: fullName,
-                            date: eventDateNew,
-                            particulars: eventTimeCalculate(eventTime),
-                            numberOfPeople,
-                            mobile: phoneNumber,
-                            items: selectedItems,
-                            transportation: rate,
-                            total: total,
-                            advancePayment: advanceAmount,
-                            balanceAmount: balance,
-                            plateCost: Math.round(total / numberOfPeople),
-                            miscItems,
-                            medium
-                        })}>
-                            Make custom Bill
+                        <button
+                            className="mos__action-btn mos__action-btn--secondary"
+                            onClick={() => setBillVariant('perPlate')}
+                        >
+                            Per-plate Bill
                         </button>
                     </div>
                 </motion.div>
@@ -1054,6 +978,12 @@ const ItemShow = ({ type }) => {
                 confirmText="Delete"
                 onConfirm={confirmState.onConfirm}
                 onCancel={() => setConfirmState(s => ({ ...s, open: false }))}
+            />
+            <BillPreviewDialog
+                open={Boolean(billVariant)}
+                onClose={() => setBillVariant(null)}
+                order={order}
+                variant={billVariant || 'itemized'}
             />
             <Snackbar
                 open={Boolean(errorMsg)}

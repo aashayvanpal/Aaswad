@@ -67,14 +67,14 @@ Everything else depends on this. Auth, scoping, reusable patterns.
 
 ---
 
-## Group 3 — Bills ⬜
+## Group 3 — Bills 🟡 (core done; WhatsApp pending real-device test)
 
 | # | Feature | Status | Notes |
 |---|---|---|---|
-| 3.1 | Professional bill design (NOT AI-generated look) | ⬜ | Design from scratch |
-| 3.2 | Bill preview before print/send | ⬜ | |
-| 3.3 | WhatsApp bill generation | ⏸ | Mechanism TBD |
-| 3.4 | Bill correctly shows items, transport, misc, advance, totals | ⬜ | |
+| 3.1 | Professional bill design (NOT AI-generated look) | ✅ | Framed gold/cream catering design, `buildBill.js`; two kinds (itemized + per-plate) |
+| 3.2 | Bill preview before print/send | ✅ | `BillPreviewDialog` — WYSIWYG iframe of the literal PDF |
+| 3.3 | WhatsApp bill generation | 🟡 | Web Share API (real PDF) + `wa.me` fallback wired; confirm on a real phone |
+| 3.4 | Bill correctly shows items, transport, misc, advance, totals | ✅ | Reads persisted `order.amount`; conditional rows |
 
 ---
 

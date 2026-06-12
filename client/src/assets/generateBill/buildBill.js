@@ -1,0 +1,341 @@
+import jsPDF from 'jspdf'
+import 'jspdf-autotable'
+import moment from 'moment'
+import logoData from './images/image-exports'
+
+/**
+ * Single source of truth for the Aaswad customer bill (estimate).
+ *
+ * buildBillDoc(order, { variant }) → jsPDF document
+ *   variant: 'itemized' (default) — every dish listed with rate
+ *            'perPlate'           — one line: meal · N plates · rate/plate
+ *
+ * Both kinds share the same framed, elegant layout, customer/event meta,
+ * and summary (misc / transport / advance / balance). Only the main table
+ * differs. All money comes from the persisted order.amount (Group 2.1) —
+ * never recomputed here, except the per-plate rate = items subtotal ÷ guests.
+ */
+
+// ─── Brand palette (RGB) ─────────────────────────────────────────
+const GOLD     = [193, 152, 32]
+const GOLD_SOFT= [222, 197, 122]
+const DARK     = [38, 30, 6]
+const INK      = [58, 48, 22]
+const MUTE     = [138, 124, 92]
+const FAINT    = [196, 186, 160]
+const CREAM    = [252, 248, 238]
+const CREAM_DK = [246, 240, 224]
+const WHITE    = [255, 255, 255]
+const RED      = [165, 56, 46]
+const VEG      = [70, 150, 60]
+
+// ─── Page geometry (A4 portrait, mm) ─────────────────────────────
+const PW = 210
+const PH = 297
+const FM = 9
+const M  = 18
+const CW = PW - M * 2
+const CX = PW / 2
+
+const rupee = (n) => `Rs. ${Number(n || 0).toLocaleString('en-IN')}`
+
+const mealFromTime = (time) => {
+  const h = Number(String(time || '').split(':')[0])
+  if (h > 6 && h <= 10) return 'Breakfast'
+  if (h >= 10 && h < 16) return 'Lunch'
+  if (h >= 16 && h < 19) return 'Hi-Tea'
+  if (h >= 19 && h < 24) return 'Dinner'
+  return 'Lunch'
+}
+
+const parseEventDate = (v) => {
+  if (!v) return null
+  const m = moment(v, [moment.ISO_8601, 'DD/MM/YYYY', 'DD-MM-YYYY', 'YYYY-MM-DD', 'MM/DD/YYYY'], true)
+  if (m.isValid()) return m
+  const loose = moment(new Date(v))
+  return loose.isValid() ? loose : null
+}
+
+// ─── Decorative page frame (double gold rule) ────────────────────
+const drawFrame = (doc) => {
+  doc.setDrawColor(...GOLD); doc.setLineWidth(0.7)
+  doc.rect(FM, FM, PW - FM * 2, PH - FM * 2)
+  doc.setDrawColor(...GOLD_SOFT); doc.setLineWidth(0.3)
+  doc.rect(FM + 1.8, FM + 1.8, PW - (FM + 1.8) * 2, PH - (FM + 1.8) * 2)
+}
+
+// ─── Centred ornament: ──◆── ─────────────────────────────────────
+const drawOrnament = (doc, y, half = 70) => {
+  doc.setDrawColor(...GOLD_SOFT); doc.setLineWidth(0.4)
+  doc.line(CX - half, y, CX - 6, y)
+  doc.line(CX + 6, y, CX + half, y)
+  doc.setFillColor(...GOLD)
+  doc.triangle(CX, y - 2.1, CX - 2.4, y, CX + 2.4, y, 'F')
+  doc.triangle(CX, y + 2.1, CX - 2.4, y, CX + 2.4, y, 'F')
+}
+
+// ─── Indian pure-veg mark, vertically centred on yc ──────────────
+const drawVegMark = (doc, x, yc, s = 3.8) => {
+  doc.setDrawColor(...VEG); doc.setLineWidth(0.5)
+  doc.rect(x, yc - s / 2, s, s)
+  doc.setFillColor(...VEG)
+  doc.circle(x + s / 2, yc, s * 0.27, 'F')
+}
+
+// ─── Page-1 crest header ──────────────────────────────────────────
+const drawHeader = (doc, title) => {
+  const lw = 52, lh = 20
+  try {
+    doc.addImage(logoData, 'PNG', CX - lw / 2, 15, lw, lh)
+  } catch (e) {
+    doc.setFont('times', 'bold'); doc.setFontSize(26); doc.setTextColor(...GOLD)
+    doc.text('Aaswad Caterers', CX, 28, { align: 'center' })
+  }
+
+  const tagline = 'Homely  ·  Tasty  ·  Healthy  ·  Pure Veg'
+  doc.setFont('times', 'italic'); doc.setFontSize(11.5); doc.setTextColor(...MUTE)
+  const tw = doc.getTextWidth(tagline)
+  const markS = 3.8, gap = 3.4
+  const startX = CX - (markS + gap + tw) / 2
+  const yTag = 43
+  drawVegMark(doc, startX, yTag - 1.3, markS)
+  doc.text(tagline, startX + markS + gap, yTag)
+
+  drawOrnament(doc, 50)
+
+  doc.setFont('times', 'normal'); doc.setFontSize(21); doc.setTextColor(...DARK)
+  if (doc.setCharSpace) doc.setCharSpace(2.6)
+  doc.text(title, CX, 61, { align: 'center' })
+  if (doc.setCharSpace) doc.setCharSpace(0)
+}
+
+// ─── Bill-to / Event meta ────────────────────────────────────────
+const drawMeta = (doc, top, { name, mobile, address, eventName, eventDate, meal, guests }) => {
+  const colW = (CW - 12) / 2
+  const lx = M
+  const rx = CX + 6
+
+  const label = (txt, x, y) => {
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(8); doc.setTextColor(...GOLD)
+    if (doc.setCharSpace) doc.setCharSpace(0.8)
+    doc.text(txt, x, y)
+    if (doc.setCharSpace) doc.setCharSpace(0)
+  }
+
+  // Left — Bill To
+  label('PREPARED FOR', lx, top)
+  doc.setFont('times', 'bold'); doc.setFontSize(15.5); doc.setTextColor(...DARK)
+  doc.text(doc.splitTextToSize(name || '—', colW)[0], lx, top + 8)
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(...INK)
+  if (mobile) doc.text(`+91 ${mobile}`, lx, top + 15)
+  if (address) {
+    doc.setFontSize(9); doc.setTextColor(...MUTE)
+    doc.text(doc.splitTextToSize(address, colW).slice(0, 2), lx, top + 21)
+  }
+
+  doc.setDrawColor(...FAINT); doc.setLineWidth(0.3)
+  doc.line(CX, top - 3, CX, top + 25)
+
+  // Right — Event
+  label('EVENT', rx, top)
+  doc.setFont('times', 'bold'); doc.setFontSize(15.5); doc.setTextColor(...DARK)
+  doc.text(doc.splitTextToSize(eventName || 'Catering Order', colW)[0], rx, top + 8)
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(...INK)
+  const ed = parseEventDate(eventDate)
+  if (ed) doc.text(`${ed.format('DD MMMM YYYY')}  ·  ${ed.format('dddd')}`, rx, top + 15)
+  else if (eventDate) doc.text(String(eventDate), rx, top + 15)
+  const evLine = [meal, guests ? `${guests} guests` : null].filter(Boolean).join('   ·   ')
+  if (evLine) { doc.setTextColor(...GOLD); doc.setFontSize(10); doc.text(evLine, rx, top + 21) }
+
+  doc.setDrawColor(...GOLD_SOFT); doc.setLineWidth(0.3)
+  doc.line(M, top + 30, PW - M, top + 30)
+}
+
+// ─── Summary box (conditional rows from order.amount) ────────────
+const drawSummary = (doc, startY, { subtotal, miscRows, transport, transportMedium, total, advance, balance }) => {
+  const rows = []
+  rows.push({ label: 'Items Subtotal', value: subtotal })
+  miscRows.forEach((m) => rows.push({ label: `   · ${m.particular}`, value: Number(m.rate), sub: true }))
+  if (transport > 0) rows.push({ label: `Transport${transportMedium ? ` (${transportMedium})` : ''}`, value: transport })
+  rows.push({ label: 'Total', value: total, total: true })
+  if (advance > 0) {
+    rows.push({ label: 'Advance Paid', value: advance, deduct: true })
+    rows.push({ label: 'Balance Due', value: balance, final: true })
+  }
+
+  const ROW_H = 9.8
+  const BOX_W = 100
+  const BOX_X = PW - M - BOX_W
+  const PAD = 6
+  const BOX_H = rows.length * ROW_H + PAD * 2
+
+  // Footer ornament sits at PH-30; keep the summary box clear of it.
+  const FOOTER_TOP = PH - 36
+  let sy = startY + 9
+  if (sy + BOX_H > FOOTER_TOP) { doc.addPage(); sy = 30 }
+
+  doc.setFillColor(...CREAM)
+  doc.roundedRect(BOX_X, sy, BOX_W, BOX_H, 2, 2, 'F')
+  doc.setDrawColor(...GOLD_SOFT); doc.setLineWidth(0.3)
+  doc.roundedRect(BOX_X, sy, BOX_W, BOX_H, 2, 2, 'S')
+
+  rows.forEach((row, i) => {
+    const ry = sy + PAD + 7 + i * ROW_H - 2
+    if (row.final) {
+      doc.setFillColor(...GOLD)
+      doc.rect(BOX_X, ry - 6.6, BOX_W, ROW_H + 1.6, 'F')
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(12.5); doc.setTextColor(...WHITE)
+    } else if (row.total) {
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(11.5); doc.setTextColor(...DARK)
+    } else if (row.deduct) {
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(10.5); doc.setTextColor(...RED)
+    } else if (row.info) {
+      doc.setFont('helvetica', 'italic'); doc.setFontSize(9.5); doc.setTextColor(...MUTE)
+    } else if (row.sub) {
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.setTextColor(...MUTE)
+    } else {
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(10.5); doc.setTextColor(...INK)
+    }
+    doc.text(row.label, BOX_X + 6, ry)
+    const val = row.deduct ? `- ${rupee(row.value)}` : rupee(row.value)
+    doc.text(val, BOX_X + BOX_W - 6, ry, { align: 'right' })
+
+    if (row.total) {
+      doc.setDrawColor(...FAINT); doc.setLineWidth(0.2)
+      doc.line(BOX_X + 6, ry - 7, BOX_X + BOX_W - 6, ry - 7)
+    }
+  })
+
+  return sy + BOX_H
+}
+
+// ─── Frame + footer on every page; mini-crest on page 2+ ─────────
+const finalize = (doc, orderId) => {
+  const pages = doc.internal.getNumberOfPages()
+  for (let p = 1; p <= pages; p++) {
+    doc.setPage(p)
+    drawFrame(doc)
+
+    if (p > 1) {
+      doc.setFont('times', 'bold'); doc.setFontSize(13); doc.setTextColor(...GOLD)
+      doc.text('Aaswad Caterers', CX, 20, { align: 'center' })
+      drawOrnament(doc, 25, 40)
+    }
+
+    // Footer, spaced upward from the inner frame line so nothing overlaps.
+    // Inner frame bottom ≈ PH - (FM + 1.8) = 286.2; keep all text above it.
+    drawOrnament(doc, PH - 30, 50)
+    doc.setFont('times', 'italic'); doc.setFontSize(11); doc.setTextColor(...INK)
+    doc.text('With warmth from our kitchen to your celebration', CX, PH - 24, { align: 'center' })
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(...MUTE)
+    doc.text('Varsha Vanpal   ·   +91 97428 14239', CX, PH - 19, { align: 'center' })
+
+    if (orderId) {
+      doc.setFont('courier', 'normal'); doc.setFontSize(7); doc.setTextColor(...MUTE)
+      doc.text(`orderid: ${orderId}`, PW - M, PH - 13.5, { align: 'right' })
+    }
+    if (pages > 1) {
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(...FAINT)
+      doc.text(`Page ${p} / ${pages}`, M, PH - 13.5)
+    }
+  }
+}
+
+// ─── Main builder ─────────────────────────────────────────────────
+export function buildBillDoc (order = {}, { variant = 'itemized' } = {}) {
+  const c = order.customer || {}
+  const a = order.amount || {}
+  const items = Array.isArray(order.items) ? order.items : []
+  const misc = Array.isArray(order.misc) ? order.misc : []
+
+  const guests = Number(c.numberOfPeople) || 0
+  const subtotal = Number(a.subtotal) || 0
+  const total = Number(a.total) || 0
+  const meal = mealFromTime(c.eventTime)
+  // Per-plate rate = item total ÷ guests (kept exact to 2dp so rate × plates
+  // reconciles to the amount; rounding to whole rupees made it look wrong).
+  const plateRate = guests > 0 ? Math.round((subtotal / guests) * 100) / 100 : subtotal
+  const isPerPlate = variant === 'perPlate'
+
+  const doc = new jsPDF('portrait', 'mm', 'a4')
+
+  drawHeader(doc, 'INVOICE')
+  drawMeta(doc, 74, {
+    name: c.fullName,
+    mobile: c.phoneNumber,
+    address: c.homeDelivery ? c.address : null,
+    eventName: c.eventName,
+    eventDate: c.eventDate,
+    meal,
+    guests,
+  })
+
+  let head, body
+  if (isPerPlate) {
+    head = [['#', 'Particulars', 'Plates', 'Rate / plate', 'Amount']]
+    body = [[
+      1,
+      meal,
+      guests > 0 ? `${guests} plates` : '1 plate',
+      rupee(plateRate),
+      rupee(subtotal),
+    ]]
+  } else {
+    head = [['#', 'Item', 'Qty', 'Rate', 'Amount']]
+    body = items.map((it, i) => [
+      i + 1,
+      it.name || '',
+      `${it.quantity || 0}${it.measured ? ' ' + it.measured : ''}`,
+      rupee(it.price),
+      rupee((Number(it.price) || 0) * (Number(it.quantity) || 0)),
+    ])
+  }
+
+  doc.autoTable({
+    head,
+    body,
+    startY: 108,
+    margin: { left: M, right: M, top: 30, bottom: 32 },
+    theme: 'plain',
+    headStyles: {
+      fillColor: GOLD, textColor: WHITE, fontStyle: 'bold', fontSize: 10,
+      cellPadding: { top: 4, bottom: 4, left: 4, right: 4 },
+    },
+    columnStyles: {
+      0: { cellWidth: 12, halign: 'center' },
+      1: { cellWidth: 'auto', halign: 'left' },
+      2: { cellWidth: 28, halign: 'center' },
+      3: { cellWidth: 32, halign: 'right' },
+      4: { cellWidth: 34, halign: 'right', fontStyle: 'bold' },
+    },
+    alternateRowStyles: { fillColor: CREAM_DK },
+    styles: {
+      fontSize: 11, textColor: INK, lineColor: [228, 222, 205], lineWidth: 0.15,
+      cellPadding: { top: 3.6, bottom: 3.6, left: 4, right: 4 }, overflow: 'linebreak',
+    },
+  })
+
+  drawSummary(doc, doc.lastAutoTable.finalY, {
+    subtotal,
+    miscRows: misc,
+    transport: Number(a.transport) || 0,
+    transportMedium: order.transport?.medium,
+    total,
+    advance: Number(a.advance) || 0,
+    balance: Number(a.balance) || 0,
+  })
+
+  finalize(doc, order._id)
+  return doc
+}
+
+// Short, safe customer-facing filename
+export function billFilename (order = {}, { variant = 'itemized' } = {}) {
+  const name = (order.customer?.fullName || 'bill').trim().replace(/[^\w]+/g, '-').replace(/^-+|-+$/g, '') || 'bill'
+  const m = parseEventDate(order.customer?.eventDate)
+  const date = (m || moment()).format('DD-MM-YYYY')
+  const kind = variant === 'perPlate' ? 'PerPlate' : 'Itemized'
+  return `Aaswad-${kind}-${name}-${date}.pdf`
+}
+
+export default buildBillDoc
