@@ -48,10 +48,8 @@ router.delete('/items/:id', itemController.destroy)
 router.get('/api/menu', itemController.list)
 
 // Orders
-router.post('/request', approveController.createApprove)   // legacy keep for compatibility
 router.post('/api/orders', approveController.createApprove)
 router.get('/api/orders', approveController.list)
-router.put('/orders/deleteKey/:id', approveController.deleteKey)
 router.put('/orders/:id', approveController.update)
 router.delete('/orders/:id', approveController.destroy)
 router.get('/api/orders/:id', approveController.show)

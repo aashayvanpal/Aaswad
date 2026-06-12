@@ -67,11 +67,3 @@ module.exports.update = async (req, res) => {
     }
 }
 
-module.exports.deleteKey = async (req, res) => {
-    try {
-        const result = await Order.updateOne({ _id: req.params.id }, { $unset: { [req.body.key]: 1 } })
-        res.json(result)
-    } catch (err) {
-        sendError(res, err, 'deleteKey')
-    }
-}

@@ -54,16 +54,16 @@ Everything else depends on this. Auth, scoping, reusable patterns.
 
 ---
 
-## Group 2 — Orders ⬜
+## Group 2 — Orders 🟡 (audit + correctness done; UX features pending)
 
 | # | Feature | Status | Notes |
 |---|---|---|---|
-| 2.1 | Fix amount calculation — save total in DB, read from DB (not React-side) | ⬜ | Data integrity bug |
-| 2.2 | Strip redundant fields from order payload (event/multidate leftovers) | ⏸ | User will specify exact fields |
-| 2.3 | Complete CRUD orders audit (list, create, edit, delete) | ⬜ | |
+| 2.1 | Fix amount calculation — save total in DB, read from DB | ✅ | `order.amount.{subtotal,transport,misc,advance,total,balance}` persisted via pre-save / pre-update hooks; backfill 459 orders |
+| 2.2 | Strip redundant fields from order payload (event/multidate leftovers) | ✅ | items slimmed to `{itemId,name,price,measured,quantity}`; `customer.customerId` rename; rate/AdvanceAmount coerced to Number; `slimOrderPayload` helper |
+| 2.3 | Complete CRUD orders audit (list, create, edit, delete) | ✅ | audit done; controller try/catch + status codes; legacy `POST /request` + `deleteKey` routes removed; Show.js sub-edits unified under `patchOrder` |
 | 2.4 | Reorder feature — copy items to cart + allow edits before resubmit | ⬜ | |
 | 2.5 | Filter orders by date range | ⬜ | Admin list page |
-| 2.6 | Orders scoped to logged-in caterer only | ⬜ | Depends on Group 1 |
+| 2.6 | Orders scoped to logged-in caterer only | ✅ | Done by Group 1 tenantScope plugin |
 
 ---
 
