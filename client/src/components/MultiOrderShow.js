@@ -1,767 +1,275 @@
-import React, { useState, useEffect } from "react";
-import axios from "../config/axios.js";
-import _, { set } from "lodash";
-import { Link } from "react-router-dom";
-import AdvancePaymentForm from "./order/AdvancePaymentForm.js";
-import AdvanceTable from "./order/AdvanceTable.js";
-import TransportForm from "./order/TransportForm.js";
-import TransportTable from "./order/TransportTable.js";
-import "../css/myOrdersShow.scss";
-import "../css/MultiDateOrders.scss";
-import downloadMultiOrderTypeBill from "../assets/generateBill/multiOrder/types/common-type1.js";
-import billIcon from "../images/billing-icon.jpg";
-import MiscForm from "./order/MiscForm.js";
-import MiscTable from "./order/MiscTable.js";
-// renderDetails is incomplete Fix!
+import React, { useState } from 'react'
+import { useParams, useNavigate, Link } from 'react-router-dom'
+import {
+    Box, Typography, Stack, Chip, Divider, IconButton, Tooltip,
+    CircularProgress, Alert, Table, TableHead, TableBody,
+    TableRow, TableCell, TableContainer, Button, Snackbar,
+} from '@mui/material'
+import ArrowBackIcon from '@mui/icons-material/ArrowBack'
+import EditIcon from '@mui/icons-material/Edit'
+import DeleteIcon from '@mui/icons-material/Delete'
+import ReceiptLongIcon from '@mui/icons-material/ReceiptLong'
+import { alpha } from '@mui/material/styles'
+import { useAppTheme } from '../context/ThemeContext'
+import { useGetMultiOrderQuery, useDeleteMultiOrderMutation, useUpdateMultiOrderMutation } from '../store/services/multiOrdersApi'
+import ConfirmDialog from './ConfirmDialog'
+import BillPreviewDialog from './order/BillPreviewDialog'
+
+const GOLD = '#C9A227'
+const STATUS_COLOR = { approve: GOLD, confirmed: '#66bb6a', completed: '#78909c', rejected: '#ef5350' }
+const MEAL_ORDER = ['Breakfast', 'Lunch', 'Snacks', 'HiTea', 'Dinner']
+
+const formatDate = (d) => {
+    if (!d) return '—'
+    try { return new Date(d).toLocaleDateString('en-IN', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' }) }
+    catch { return String(d) }
+}
 
 const MultiOrderShow = () => {
-  const [order, setOrder] = useState({});
-  const [dates, setDates] = useState([]);
-  // const [selectedOrder, setSelectedOrder] = useState({ index: 1, date: '20/07/2022', orderType: 'Lunch' })
-  const [selectedOrder, setSelectedOrder] = useState("undefined");
-  const [orderId, setOrderId] = useState("");
-  const [customerId, setCustomerId] = useState("");
-  const [fullName, setFullName] = useState("");
-  const [email, setEmail] = useState("");
-  const [phoneNumber, setPhoneNumber] = useState("");
-  const [address, setAddress] = useState("");
-  const [status, setStatus] = useState("");
-  const [orderDates, setOrderDates] = useState([]);
-  const [showComponent, setShowComponent] = useState(false);
-  const [showAdvancePaymentForm, setShowAdvancePaymentForm] = useState(false);
-  const [showTransportForm, setShowTransportForm] = useState(false);
-  const [advanceAmount, setAdvanceAmount] = useState(0);
-  const [rate, setRate] = useState(0);
-  const [medium, setMedium] = useState("");
-  const [balanceAmount, setBalanceAmount] = useState(0);
-  const [total, setTotal] = useState(0);
-  const [showMiscForm, setShowMiscForm] = useState(false);
-  const [showMiscTable, setShowMiscTable] = useState(false);
-  const [miscItems, setMiscParticulars] = useState([]);
+    const { id } = useParams()
+    const navigate = useNavigate()
+    const { themeMode } = useAppTheme()
+    const isDark = themeMode === 'dark'
 
-  useEffect(async () => {
-    console.log("inside MultiOrder Show component useEffect !");
-    console.log("id to show", window.location.href.split("/")[4]);
-    const id = window.location.href.split("/")[4];
-    await axios
-      .get(`/multiOrders/${id}`, {
-        headers: {
-          "x-auth": localStorage.getItem("token"),
-        },
-      })
-      .then((response) => {
-        const order = response.data;
-        setOrder(order);
-        console.log("MultiOrder found :", order);
-        console.log("fullname :", order.customer.fullName);
-        console.log("id :", order._id);
+    const { data: order, isLoading, isError } = useGetMultiOrderQuery(id)
+    const [deleteOrder] = useDeleteMultiOrderMutation()
+    const [updateOrder] = useUpdateMultiOrderMutation()
+    const [confirmState, setConfirmState] = useState({ open: false })
+    const [billOpen, setBillOpen] = useState(false)
+    const [errorMsg, setErrorMsg] = useState(null)
 
-        let id = order._id;
-        let customer_id = order.customer.customer_id;
-        let fullName = order.customer.fullName;
-        let email = order.customer.email;
-        let phoneNumber = order.customer.phoneNumber;
-        let address = order.customer.address;
-        let status = order.status;
-        let orderDates = order.orderDates;
-        let advanceAmount = order.AdvanceAmount;
-        let total = order.total;
-        setTotal(total);
+    const bg = isDark ? '#0f0e0b' : '#FDFAF4'
+    const cardBg = isDark ? '#1a1800' : '#fff'
+    const textPrimary = isDark ? 'rgba(255,255,255,0.88)' : '#1a1400'
+    const textMuted = isDark ? 'rgba(255,255,255,0.45)' : 'rgba(0,0,0,0.45)'
+    const border = isDark ? 'rgba(201,162,39,0.18)' : 'rgba(201,162,39,0.25)'
+    const tdSx = { borderColor: border, fontSize: '0.88rem', py: 1 }
 
-        if (order.transport) {
-          let medium = order.transport.medium;
-          let rate = order.transport.rate;
-          setMedium(medium);
-          setRate(rate);
-          if (advanceAmount != "undefined") {
-            console.log(
-              "else undefined part",
-              balanceAmount +
-                order.total -
-                order.AdvanceAmount +
-                order.transport.rate,
-            );
-            setBalanceAmount(
-              balanceAmount +
-                order.total -
-                order.AdvanceAmount +
-                order.transport.rate,
-            );
-          }
-        } else {
-          console.log("else part final");
-          setBalanceAmount(total);
-          // setRate(0)
-        }
-
-        console.log("fetching", {
-          id,
-          customer_id,
-          fullName,
-          email,
-          phoneNumber,
-          address,
-          status,
-        });
-
-        setOrderId(id);
-        setCustomerId(customer_id);
-        setFullName(fullName);
-        setEmail(email);
-        setPhoneNumber(phoneNumber);
-        setAddress(address);
-        setStatus(status);
-        setAdvanceAmount(advanceAmount);
-        setOrderDates(orderDates);
-        setSelectedOrder({
-          index: 0,
-          date: Object.keys(orderDates[0])[0],
-          orderType: "Breakfast",
-        });
-        console.log("check here order dates", orderDates);
-        console.log(Object.keys(orderDates[0])[0]);
-
-        const dates = orderDates.map((order) => Object.keys(order)[0]);
-        setDates(dates);
-
-        const emptyDates = dates.map((date) => ({
-          [date]: {
-            Breakfast: { items: [] },
-            Lunch: { items: [] },
-            Dinner: { items: [] },
-          },
-        }));
-        const combinedDates = _.merge(orderDates, emptyDates);
-        console.log("debug===:", combinedDates);
-        setOrderDates(combinedDates);
-
-        setShowComponent(true);
-      });
-  }, []);
-
-  const itemRender = () => {
-    return (
-      <>
-        {orderDates[selectedOrder["index"]][selectedOrder["date"]][
-          selectedOrder["orderType"]
-        ].items.length !== 0 ? (
-          <tbody>
-            {orderDates[selectedOrder["index"]][selectedOrder["date"]][
-              selectedOrder["orderType"]
-            ].items.map((item, i) => {
-              const { name, price, quantity, measured } = item;
-              return (
-                <tr>
-                  <td>{i + 1}</td>
-                  <td>{name}</td>
-                  <td>{price}</td>
-                  <td>
-                    {quantity} {measured}
-                  </td>
-                  <td>{quantity * price}</td>
-                </tr>
-              );
-            })}
-            {<td colSpan={4}></td>}
-          </tbody>
-        ) : null}
-      </>
-    );
-  };
-
-  const renderBLD = () => {
-    return (
-      <>
-        {selectedOrder !== "undefined" ? (
-          <>
-            {
-              <ul className="bld-list">
-                <li
-                  className="BLD-li"
-                  onClick={() => {
-                    setSelectedOrder({
-                      index: selectedOrder.index,
-                      date: selectedOrder.date,
-                      orderType: "Breakfast",
-                    });
-                    console.log("selectedOrder", selectedOrder);
-                  }}
-                >
-                  Breakfast
-                </li>
-                <li
-                  className="BLD-li"
-                  onClick={() => {
-                    setSelectedOrder({
-                      index: selectedOrder.index,
-                      date: selectedOrder.date,
-                      orderType: "Lunch",
-                    });
-                    console.log("selectedOrder", selectedOrder);
-                  }}
-                >
-                  Lunch
-                </li>
-                <li
-                  className="BLD-li"
-                  onClick={() => {
-                    setSelectedOrder({
-                      index: selectedOrder.index,
-                      date: selectedOrder.date,
-                      orderType: "Dinner",
-                    });
-                    console.log("selectedOrder", selectedOrder);
-                  }}
-                >
-                  Dinner
-                </li>
-              </ul>
+    const handleDelete = () => {
+        setConfirmState({
+            open: true,
+            title: 'Delete Multi-date Order',
+            message: `Delete order for ${order?.customer?.fullName}? This cannot be undone.`,
+            onConfirm: async () => {
+                setConfirmState(s => ({ ...s, open: false }))
+                try {
+                    await deleteOrder(id).unwrap()
+                    navigate('/multiOrders')
+                } catch (e) { console.error('[MultiOrderShow] delete:', e) }
             }
-            {selectedOrder.index} - {selectedOrder.date} -{" "}
-            {selectedOrder.orderType}
-          </>
-        ) : null}
-      </>
-    );
-  };
-
-  const renderDetails = () => {
-    return (
-      <>
-        {selectedOrder !== "undefined" ? (
-          <>
-            {/* Event Name :{orderDates[selectedOrder['index']][selectedOrder['date']][selectedOrder['orderType']].eventName} <br /> */}
-            {/* Number of People :{orderDates[selectedOrder['index']][selectedOrder['date']][selectedOrder['orderType']].numberOfPeople}<br /> */}
-            {/* Notes :{orderDates[selectedOrder['index']][selectedOrder['date']][selectedOrder['orderType']].notes}<br /> */}
-            {/* Home Delivery :{(orderDates[selectedOrder['index']][selectedOrder['date']][selectedOrder['orderType']].homedelivery) ? ("Yes") : ("No")}<br /> */}
-            {/* Service :{(orderDates[selectedOrder['index']][selectedOrder['date']][selectedOrder['orderType']].service) ? ("Yes") : ("No")}<br /> */}
-          </>
-        ) : null}
-      </>
-    );
-  };
-
-  const renderAmounts = () => {
-    return (
-      <>
-        {selectedOrder !== "undefined" ? (
-          <>
-            Grand Total : {total}
-            <br />
-            Balance Amount : {balanceAmount}
-            <br />
-          </>
-        ) : null}
-      </>
-    );
-  };
-
-  const ShowAdvancePaymentForm = () => {
-    setShowAdvancePaymentForm(false);
-  };
-  const ShowTransportForm = () => {
-    setShowTransportForm(false);
-  };
-
-  const ShowAdvancePaymentTable = (amount) => {
-    // change the order model
-    // create controller
-    // post request to update transport
-    console.log("id to edit", window.location.href.split("/")[4]);
-    const id = window.location.href.split("/")[4];
-
-    axios
-      .put(
-        `/multiOrders/${id}`,
-        { AdvanceAmount: amount },
-        {
-          headers: {
-            "x-auth": localStorage.getItem("token"),
-          },
-        },
-      )
-      .then((response) => {
-        const item = response.data;
-
-        console.log("Edited order :", item);
-        setAdvanceAmount(amount);
-        setBalanceAmount(balanceAmount - amount);
-        setOrder(item);
-        // const oldAmount = JSON.parse(localStorage.getItem('order'))
-        // oldAmount.advanceAmount = advanceAmount
-        // localStorage.setItem('order', JSON.stringify(oldAmount))
-        // console.log('order amount to check', localStorage.getItem('order'))
-      })
-      .catch((err) => {
-        console.log(err);
-      });
-  };
-
-  const ShowTransportTable = (medium, rate) => {
-    // change the order model
-    // create controller
-    // post request to update transport
-    console.log("id to edit", window.location.href.split("/")[4]);
-    const id = window.location.href.split("/")[4];
-
-    axios
-      .put(
-        `/multiOrders/${id}`,
-        { transport: { medium: medium, rate: rate } },
-        {
-          headers: {
-            "x-auth": localStorage.getItem("token"),
-          },
-        },
-      )
-      .then((response) => {
-        const item = response.data;
-
-        console.log("Edited order :", item);
-        setMedium(medium);
-        setRate(rate);
-        setBalanceAmount(Number(balanceAmount) + Number(rate));
-        // const oldmedium = JSON.parse(localStorage.getItem('order'))
-        // oldmedium.medium = medium
-        // oldmedium.rate = rate
-        // localStorage.setItem('order', JSON.stringify(oldmedium))
-        // console.log('orer to check', localStorage.getItem('order'))
-      })
-      .catch((err) => {
-        console.log(err);
-      });
-  };
-
-  const deleteAdvancePaymentTable = () => {
-    console.log("inside parent to delete the AdvancePayment table");
-    // put request to delete the transport table
-    console.log("check for state here", order);
-    const { _id } = order;
-    setBalanceAmount(Number(balanceAmount) + Number(advanceAmount));
-
-    axios
-      .put(
-        `/multiOrders/${_id}`,
-        { AdvanceAmount: "" },
-        {
-          headers: {
-            "x-auth": localStorage.getItem("token"),
-          },
-        },
-      )
-      .then((response) => {
-        const item = response.data;
-
-        console.log("Edited order :", item);
-        setAdvanceAmount(null);
-        delete item.AdvanceAmount;
-        // console.log("--Debug-- latest:", { ...item.customer })
-        // const newObj = { ...item.customer, items: item.items, status: item.status, ...item.transport, _id: item._id }
-        // console.log("--Debug-- latest check for flat:", newObj)
-        // localStorage.setItem('order', JSON.stringify(newObj))
-        // console.log('order amount to check', localStorage.getItem('order'))
-      })
-      .catch((err) => {
-        console.log(err);
-      });
-  };
-
-  const deleteTransportTable = () => {
-    console.log("inside parent to delete the transport table");
-    // put request to delete the transport table
-    console.log("check for state here", order);
-    const { _id } = order;
-    setBalanceAmount(Number(balanceAmount) - Number(rate));
-    axios
-      .put(
-        `/multiOrders/${_id}`,
-        { transport: {} },
-        {
-          headers: {
-            "x-auth": localStorage.getItem("token"),
-          },
-        },
-      )
-      .then((response) => {
-        const item = response.data;
-
-        console.log("Edited order :", item);
-        setMedium("");
-        setRate("");
-        // const oldTransport = JSON.parse(localStorage.getItem('order'))
-        // delete oldTransport.transport
-        // localStorage.setItem('order', JSON.stringify(oldTransport))
-        // console.log('order amount to check', localStorage.getItem('order'))
-      })
-      .catch((err) => {
-        console.log(err);
-      });
-  };
-  const generateBillDelivery = () => {
-    console.log("Print Delivery button clicked!");
-    console.log("Find order id and assign to orderid");
-    // console.log(id)
-    // const orderid = this.state.id
-
-    console.log("order bill check", {
-      ...order,
-      total: Number(rate) + Number(order.total),
-      balanceAmount,
-      transport: { medium, rate },
-    });
-    localStorage.setItem(
-      "order",
-      JSON.stringify({
-        ...order,
-        total: Number(rate) + Number(order.total),
-        balanceAmount,
-        transport: { medium, rate },
-      }),
-    );
-    window.open(window.location.href + `/printDelivery`, "_blank");
-  };
-
-  const generateMiscItems = () => {
-    alert("clicked on misc");
-
-    setShowMiscForm(!showMiscForm);
-    setShowMiscTable(false);
-  };
-
-  const handleMiscSubmit = (e) => {
-    alert("inside handleform");
-
-    e.preventDefault();
-    // post request storing an object of string and number and then renedering a table
-    // const transportObject = {
-    //     medium: medium, price: price
-    // }
-    // console.log('transportobject:', transportObject)
-
-    // post request find and replace or create new key value pair
-    // props.ShowTransportTable(medium, price)
-    // props.ShowTransportForm()
-
-    console.log("final to be submitted", miscItems);
-    // Validation here
-    const isValid = true;
-    if (isValid) {
-      // PUT request on the id
-      console.log("Order id :", orderId);
-
-      axios
-        .put(
-          `/multiOrders/${orderId}`,
-          { misc: miscItems },
-          {
-            headers: {
-              "x-auth": localStorage.getItem("token"),
-            },
-          },
-        )
-        .then((response) => {
-          const item = response.data;
-
-          console.log("Edited order :", item);
-          setShowMiscForm(false);
-          setShowMiscTable(true);
         })
-        .catch((err) => {
-          console.log(err);
-        });
     }
-  };
 
-  const editMiscTable = () => {
-    // hide the table , show the form
-    setShowMiscTable(false);
-    setShowMiscForm(true);
-  };
+    const handleStatusChange = async (status) => {
+        try { await updateOrder({ id, status }).unwrap() }
+        catch (e) { console.error('[MultiOrderShow] status update:', e); setErrorMsg('Failed to update status.') }
+    }
 
-  const deleteMiscTable = () => {
-    // put request to delete key - "misc" from db document
-    // axios.put(`/orders/deleteKey/${id}`, { "key": "misc" }, {
-    //     headers: {
-    //         'x-auth': localStorage.getItem('token')
-    //     }
-    // })
-    //     .then(response => {
-    //         setShowMiscTable(false)
-    //     })
-    //     .catch(err => {
-    //         console.log("error in Misc deletion:", err)
-    //     })
-  };
+    if (isLoading) return <Box sx={{ display: 'flex', justifyContent: 'center', pt: 10 }}><CircularProgress sx={{ color: GOLD }} /></Box>
+    if (isError || !order) return <Box sx={{ p: 3 }}><Alert severity="error">Order not found.</Alert></Box>
 
-  return (
-    <div>
-      <div id="OrderShowContainer">
-        <div id="ShowContainer1">
-          <Link to="/multiorders">
-            <button className="styled-btn">
-              <img
-                src="/static/media/back-icon.5fdd76d3.png"
-                alt="backIcon"
-                height="30px"
-                width="30px"
-              />
-              Back
-            </button>
-          </Link>
-          <button className="styled-btn">
-            <img
-              src="/static/media/update-icon.67816de3.jpg"
-              alt="updateIcon"
-              height="30px"
-              width="30px"
+    const slots = Array.isArray(order.slots) && order.slots.length > 0 ? order.slots : null
+    const isLegacy = !slots && Array.isArray(order.orderDates) && order.orderDates.length > 0
+
+    // Group slots by date for display
+    const slotsByDate = slots ? slots.reduce((map, slot) => {
+        const key = slot.date
+        if (!map[key]) map[key] = []
+        map[key].push(slot)
+        return map
+    }, {}) : {}
+
+    const sortedDates = Object.keys(slotsByDate).sort()
+
+    return (
+        <Box sx={{ p: { xs: 1.5, sm: 2, md: 3 }, bgcolor: bg, minHeight: '100vh' }}>
+            <ConfirmDialog
+                open={confirmState.open}
+                title={confirmState.title}
+                message={confirmState.message}
+                confirmText="Delete"
+                onConfirm={confirmState.onConfirm}
+                onCancel={() => setConfirmState(s => ({ ...s, open: false }))}
             />
-            Edit
-          </button>
-          <h2>Showing Multi-order Details:-</h2>
-          <h2>Name :{fullName}</h2>
-          <h2>Email :{email}</h2>
-          <h2>PhoneNumber :{phoneNumber}</h2>
-          <h2>Address :{address}</h2>
-          <h2>Status :{status}</h2>
-          <h2>Orderid :{orderId}</h2>
-          {renderDetails()}
-        </div>
+            <Snackbar open={Boolean(errorMsg)} autoHideDuration={5000} onClose={() => setErrorMsg(null)}
+                anchorOrigin={{ vertical: 'top', horizontal: 'center' }}>
+                <Alert severity="error" variant="filled" onClose={() => setErrorMsg(null)}>{errorMsg}</Alert>
+            </Snackbar>
 
-        <div id="ShowContainer2">
-          {showComponent && (
-            <div>
-              <div className="multiorder-show-dates">
-                {dates.map((date, i) => (
-                  <button
-                    className="multiorder-date-btn"
-                    onClick={() => {
-                      setSelectedOrder({
-                        index: i,
-                        date,
-                        orderType: selectedOrder["orderType"],
-                      });
-                      console.log("selectedIndex", selectedOrder);
-                    }}
-                  >
-                    {date}
-                  </button>
-                ))}
-              </div>
-              {renderBLD()}
-              <br />
-              Number of People -{" "}
-              {
-                orderDates[selectedOrder["index"]][selectedOrder["date"]][
-                  selectedOrder["orderType"]
-                ].numberOfPeople
-              }
-              <br />
-              Event Name -{" "}
-              {
-                orderDates[selectedOrder["index"]][selectedOrder["date"]][
-                  selectedOrder["orderType"]
-                ].eventName
-              }
-              <br />
-              Notes -{" "}
-              {
-                orderDates[selectedOrder["index"]][selectedOrder["date"]][
-                  selectedOrder["orderType"]
-                ].notes
-              }
-              <br />
-              Rate -{" "}
-              {
-                orderDates[selectedOrder["index"]][selectedOrder["date"]][
-                  selectedOrder["orderType"]
-                ].rate
-              }
-              {orderDates[selectedOrder["index"]][selectedOrder["date"]][
-                selectedOrder["orderType"]
-              ].items.length !== 0 ? (
-                <div>
-                  <table className="render-table">
-                    <thead className="multiorder-show-thead">
-                      <tr>
-                        <td>Sl No</td>
-                        <td>Name</td>
-                        <td>Price</td>
-                        <td>Quantity</td>
-                        <td>Amount</td>
-                      </tr>
-                    </thead>
-                    {itemRender()}
-                  </table>
-                  Order total :
-                  {
-                    orderDates[selectedOrder["index"]][selectedOrder["date"]][
-                      selectedOrder["orderType"]
-                    ].amount
-                  }
-                  <br />
-                  {renderAmounts()}
-                  <button
-                    className="styled-btn"
-                    onClick={() => {
-                      setShowTransportForm(!showTransportForm);
-                    }}
-                  >
-                    <img
-                      src="/static/media/transport-icon.58cfff96.png"
-                      alt="transportIcon"
-                      height="30px"
-                      width="30px"
-                    ></img>
-                    Enter Transport
-                  </button>
-                  <button
-                    className="styled-btn"
-                    onClick={() => {
-                      setShowAdvancePaymentForm(!showAdvancePaymentForm);
-                    }}
-                  >
-                    <img
-                      src="/static/media/payment-icon.2c9687e8.png"
-                      alt="advanceIcon"
-                      height="30px"
-                      width="30px"
-                    ></img>
-                    Enter Advance Payment
-                  </button>
-                  {showAdvancePaymentForm && (
-                    <AdvancePaymentForm
-                      ShowAdvancePaymentTable={ShowAdvancePaymentTable}
-                      ShowAdvancePaymentForm={ShowAdvancePaymentForm}
-                      advanceAmount={advanceAmount}
-                    />
-                  )}
-                  {advanceAmount && (
-                    <AdvanceTable
-                      deleteTable={deleteAdvancePaymentTable}
-                      advanceAmount={advanceAmount}
-                    />
-                  )}
-                  {showTransportForm && (
-                    <TransportForm
-                      ShowTransportForm={ShowTransportForm}
-                      ShowTransportTable={ShowTransportTable}
-                      price={rate}
-                      medium={medium}
-                    />
-                  )}
-                  {medium ? (
-                    <TransportTable
-                      deleteTable={deleteTransportTable}
-                      medium={medium}
-                      rate={rate}
-                    />
-                  ) : null}
-                  <br />
-                  <button
-                    className="styled-btn"
-                    onClick={() => generateBillDelivery()}
-                  >
-                    <img
-                      src="/static/media/billing-icon.cfaf1bcb.jpg"
-                      alt="billIcon"
-                      width="30px"
-                      height="30px"
-                    ></img>
-                    Generate Bill
-                  </button>
-                  <hr />
-                  <button
-                    onClick={() => {
-                      //   alert("miscItems " + JSON.stringify(miscItems));
+            {/* Nav */}
+            <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 3, flexWrap: 'wrap', gap: 1 }}>
+                <Tooltip title="Back"><IconButton onClick={() => navigate('/multiOrders')} sx={{ color: textMuted, '&:hover': { color: GOLD } }}><ArrowBackIcon /></IconButton></Tooltip>
+                <Stack direction="row" spacing={1}>
+                    <Tooltip title="Edit order">
+                        <IconButton component={Link} to={`/multiOrders/${id}/edit`} sx={{ color: textMuted, '&:hover': { color: GOLD } }}>
+                            <EditIcon />
+                        </IconButton>
+                    </Tooltip>
+                    <Button startIcon={<ReceiptLongIcon />} onClick={() => setBillOpen(true)}
+                        sx={{ color: GOLD, borderColor: alpha(GOLD, 0.5) }} variant="outlined" size="small">
+                        Bill
+                    </Button>
+                    <Tooltip title="Delete">
+                        <IconButton onClick={handleDelete} sx={{ color: textMuted, '&:hover': { color: '#ef5350' } }}>
+                            <DeleteIcon />
+                        </IconButton>
+                    </Tooltip>
+                </Stack>
+            </Stack>
 
-                      console.log("Event Dates: ", selectedOrder.date);
-                      const numberOfPeople =
-                        orderDates[selectedOrder["index"]][
-                          selectedOrder["date"]
-                        ][selectedOrder["orderType"]].numberOfPeople;
+            {/* Customer + status */}
+            <Box sx={{ bgcolor: cardBg, border: `1px solid ${border}`, borderRadius: 3, p: 2.5, mb: 3 }}>
+                <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ alignItems: { sm: 'center' }, justifyContent: 'space-between', gap: 2 }}>
+                    <Box>
+                        <Typography sx={{ fontSize: '1.8rem', fontWeight: 800, color: textPrimary, lineHeight: 1.2 }}>
+                            {order.customer?.fullName}
+                        </Typography>
+                        <Stack direction="row" sx={{ gap: 2, mt: 0.8, flexWrap: 'wrap' }}>
+                            {order.customer?.phoneNumber && <Typography sx={{ fontSize: '0.9rem', color: textMuted }}>{order.customer.phoneNumber}</Typography>}
+                            {order.customer?.email && <Typography sx={{ fontSize: '0.9rem', color: textMuted }}>{order.customer.email}</Typography>}
+                            {order.customer?.address && <Typography sx={{ fontSize: '0.9rem', color: textMuted }}>{order.customer.address}</Typography>}
+                        </Stack>
+                    </Box>
+                    <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', gap: 1 }}>
+                        {['approve', 'confirmed', 'completed', 'rejected'].map(s => (
+                            <Chip key={s} label={s} clickable onClick={() => handleStatusChange(s)}
+                                sx={{
+                                    textTransform: 'capitalize', fontWeight: order.status === s ? 700 : 400,
+                                    bgcolor: order.status === s ? alpha(STATUS_COLOR[s], 0.2) : 'transparent',
+                                    color: order.status === s ? STATUS_COLOR[s] : textMuted,
+                                    border: `1px solid ${order.status === s ? STATUS_COLOR[s] : border}`,
+                                }}
+                            />
+                        ))}
+                    </Stack>
+                </Stack>
 
-                      downloadMultiOrderTypeBill({
-                        name: fullName,
-                        date: selectedOrder.date,
-                        // date: eventDateNew,
-                        particulars: selectedOrder.orderType,
-                        numberOfPeople,
-                        mobile: phoneNumber,
-                        items: '',
-                        transportation: rate,
-                        total: total,
-                        advancePayment: advanceAmount,
-                        balanceAmount: 0,
-                        plateCost: total / numberOfPeople,
-                        miscItems,
-                      });
+                <Divider sx={{ borderColor: border, my: 2 }} />
 
-                      // downloadMultiOrderTypeBill({
-                      //   name: fullName,
-                      //   date: eventDate,
-                      //   // date: eventDateNew,
-                      //   particulars: eventTimeCalculate(eventTime),
-                      //   numberOfPeople,
-                      //   mobile: phoneNumber,
-                      //   items: selectedItems,
-                      //   transportation: rate,
-                      //   total: total,
-                      //   advancePayment: advanceAmount,
-                      //   balanceAmount: calculateBalance(),
-                      //   plateCost: total / numberOfPeople,
-                      //   miscItems,
-                      // });
+                <Stack direction="row" sx={{ justifyContent: 'flex-end' }}>
+                    <Box sx={{ textAlign: 'right' }}>
+                        <Typography sx={{ fontSize: '0.82rem', color: textMuted }}>Grand Total</Typography>
+                        <Typography sx={{ fontSize: '1.6rem', fontWeight: 800, color: GOLD }}>
+                            ₹{(order.totalAmount || 0).toLocaleString('en-IN')}
+                        </Typography>
+                    </Box>
+                </Stack>
+            </Box>
 
-                      // downloadMultiOrderTypeBill({
-                      //   name: "Veena Joshi",
-                      //   // // date: eventDate,
-                      //   // date: eventDateNew,
-                      //   // particulars: eventTimeCalculate(eventTime),
-                      //   // numberOfPeople,
-                      //   mobile: "9448467450",
-                      //   // items: selectedItems,
-                      //   // transportation: rate,
-                      //   // total: total,
-                      //   // advancePayment: advanceAmount,
-                      //   // balanceAmount: calculateBalance(),
-                      //   // plateCost: total / numberOfPeople,
-                      //   // miscItems,
-                      // });
-                    }}
-                  >
-                    Download bill
-                  </button>
-                  {showMiscForm && (
-                    <MiscForm
-                      miscItems={miscItems}
-                      setMiscParticulars={setMiscParticulars}
-                      handleMiscSubmit={handleMiscSubmit}
-                    />
-                  )}
-                  {showMiscTable && (
-                    <MiscTable
-                      miscItems={miscItems}
-                      editMiscTable={editMiscTable}
-                      deleteMiscTable={deleteMiscTable}
-                    />
-                  )}
-                  <button onClick={() => generateMiscItems()}>
-                    <img
-                      src={billIcon}
-                      alt="billIcon"
-                      width="30px"
-                      height="30px"
-                    />
-                    Generate Misc table
-                  </button>
-                </div>
-              ) : null}
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-};
+            {/* Legacy data warning */}
+            {isLegacy && (
+                <Alert severity="info" sx={{ mb: 2 }}>
+                    This order uses the old format. Edit and re-save to convert it to the new schema, or wait for the migration script.
+                </Alert>
+            )}
 
-export default MultiOrderShow;
+            {/* Slots by date */}
+            {slots && sortedDates.map(dateKey => {
+                const daySlots = [...(slotsByDate[dateKey] || [])]
+                    .sort((a, b) => MEAL_ORDER.indexOf(a.mealType) - MEAL_ORDER.indexOf(b.mealType))
+                const dayTotal = daySlots.reduce((s, sl) => s + (sl.amount?.total || 0), 0)
+
+                return (
+                    <Box key={dateKey} sx={{ bgcolor: cardBg, border: `1px solid ${border}`, borderRadius: 3, mb: 2.5, overflow: 'hidden' }}>
+                        {/* Date header */}
+                        <Stack direction="row" sx={{
+                            alignItems: 'center', justifyContent: 'space-between',
+                            px: 2.5, py: 1.5,
+                            bgcolor: isDark ? 'rgba(201,162,39,0.08)' : 'rgba(201,162,39,0.06)',
+                            borderBottom: `1px solid ${border}`,
+                        }}>
+                            <Typography sx={{ fontWeight: 800, fontSize: '1.1rem', color: textPrimary }}>{formatDate(dateKey)}</Typography>
+                            <Typography sx={{ fontSize: '0.9rem', fontWeight: 700, color: GOLD }}>₹{dayTotal.toLocaleString('en-IN')}</Typography>
+                        </Stack>
+
+                        {daySlots.map((slot, si) => (
+                            <Box key={slot._id || si} sx={{ px: 2.5, pt: 2, pb: 2.5, borderBottom: si < daySlots.length - 1 ? `1px solid ${border}` : 'none' }}>
+                                <Stack direction="row" sx={{ alignItems: 'center', gap: 1.5, mb: 1.5, flexWrap: 'wrap' }}>
+                                    <Chip label={slot.mealType} sx={{ bgcolor: alpha(GOLD, 0.15), color: GOLD, fontWeight: 700 }} />
+                                    {slot.time && <Typography sx={{ fontSize: '0.85rem', color: textMuted }}>{slot.time}</Typography>}
+                                    {slot.numberOfPeople && (
+                                        <Typography sx={{ fontSize: '0.85rem', color: textMuted }}>
+                                            {slot.numberOfPeople} guests
+                                        </Typography>
+                                    )}
+                                    {slot.notes && <Typography sx={{ fontSize: '0.82rem', color: textMuted, fontStyle: 'italic' }}>"{slot.notes}"</Typography>}
+                                </Stack>
+
+                                <TableContainer>
+                                    <Table size="small">
+                                        <TableHead>
+                                            <TableRow sx={{ bgcolor: isDark ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.02)' }}>
+                                                {['#', 'Item', 'Qty', 'Rate', 'Amount'].map(h => (
+                                                    <TableCell key={h} sx={{ ...tdSx, fontWeight: 700, color: textMuted, fontSize: '0.78rem' }}>{h}</TableCell>
+                                                ))}
+                                            </TableRow>
+                                        </TableHead>
+                                        <TableBody>
+                                            {(slot.items || []).map((item, ii) => (
+                                                <TableRow key={item.itemId || ii}>
+                                                    <TableCell sx={{ ...tdSx, color: textMuted, width: 32 }}>{ii + 1}</TableCell>
+                                                    <TableCell sx={{ ...tdSx, color: textPrimary, fontWeight: 500 }}>{item.name}</TableCell>
+                                                    <TableCell sx={{ ...tdSx, color: textPrimary }}>{item.quantity} {item.measured}</TableCell>
+                                                    <TableCell sx={{ ...tdSx, color: textMuted }}>₹{item.price}</TableCell>
+                                                    <TableCell sx={{ ...tdSx, color: GOLD, fontWeight: 700 }}>
+                                                        ₹{((item.price || 0) * (item.quantity || 1)).toLocaleString('en-IN')}
+                                                    </TableCell>
+                                                </TableRow>
+                                            ))}
+                                        </TableBody>
+                                    </Table>
+                                </TableContainer>
+
+                                {/* Slot summary */}
+                                {slot.amount && (
+                                    <Stack direction="row" sx={{ justifyContent: 'flex-end', mt: 1.5 }}>
+                                        <Box sx={{ minWidth: 220 }}>
+                                            {slot.amount.transport > 0 && (
+                                                <Stack direction="row" sx={{ justifyContent: 'space-between', mb: 0.4 }}>
+                                                    <Typography sx={{ fontSize: '0.82rem', color: textMuted }}>Transport ({slot.transport?.medium})</Typography>
+                                                    <Typography sx={{ fontSize: '0.82rem', color: textPrimary }}>₹{slot.amount.transport.toLocaleString('en-IN')}</Typography>
+                                                </Stack>
+                                            )}
+                                            {slot.amount.misc > 0 && (
+                                                <Stack direction="row" sx={{ justifyContent: 'space-between', mb: 0.4 }}>
+                                                    <Typography sx={{ fontSize: '0.82rem', color: textMuted }}>Misc</Typography>
+                                                    <Typography sx={{ fontSize: '0.82rem', color: textPrimary }}>₹{slot.amount.misc.toLocaleString('en-IN')}</Typography>
+                                                </Stack>
+                                            )}
+                                            {slot.amount.advance > 0 && (
+                                                <Stack direction="row" sx={{ justifyContent: 'space-between', mb: 0.4 }}>
+                                                    <Typography sx={{ fontSize: '0.82rem', color: '#ef9a9a' }}>Advance paid</Typography>
+                                                    <Typography sx={{ fontSize: '0.82rem', color: '#ef9a9a' }}>−₹{slot.amount.advance.toLocaleString('en-IN')}</Typography>
+                                                </Stack>
+                                            )}
+                                            <Divider sx={{ borderColor: border, my: 0.5 }} />
+                                            <Stack direction="row" sx={{ justifyContent: 'space-between' }}>
+                                                <Typography sx={{ fontWeight: 700, color: textPrimary }}>Slot total</Typography>
+                                                <Typography sx={{ fontWeight: 800, color: GOLD }}>₹{(slot.amount.total || 0).toLocaleString('en-IN')}</Typography>
+                                            </Stack>
+                                        </Box>
+                                    </Stack>
+                                )}
+                            </Box>
+                        ))}
+                    </Box>
+                )
+            })}
+
+            {/* Bill preview — passes the order shaped for buildBillDoc */}
+            <BillPreviewDialog
+                open={billOpen}
+                onClose={() => setBillOpen(false)}
+                order={{
+                    ...order,
+                    // Flatten slots into items for the standard bill builder (itemized view)
+                    items: (order.slots || []).flatMap(s => s.items || []),
+                    amount: { total: order.totalAmount || 0, subtotal: order.totalAmount || 0, transport: 0, misc: 0, advance: 0, balance: order.totalAmount || 0 },
+                }}
+                variant="itemized"
+            />
+        </Box>
+    )
+}
+
+export default MultiOrderShow

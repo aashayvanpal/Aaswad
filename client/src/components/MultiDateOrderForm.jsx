@@ -9,8 +9,8 @@
  *      Each slot has its own transport / misc / advance.
  *   4. Submit → POST /multiOrders
  */
-import React, { useState, useMemo, useRef } from 'react'
-import { useNavigate } from 'react-router-dom'
+import React, { useState, useMemo, useRef, useEffect } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
 import DatePicker from 'react-multi-date-picker'
 import DatePanel from 'react-multi-date-picker/plugins/date_panel'
 import {
@@ -29,7 +29,7 @@ import { alpha } from '@mui/material/styles'
 import { useAppTheme } from '../context/ThemeContext'
 import { useGetItemsQuery } from '../store/services/itemsApi'
 import { useGetCustomersQuery } from '../store/services/customersApi'
-import { useCreateMultiOrderMutation } from '../store/services/multiOrdersApi'
+import { useCreateMultiOrderMutation, useUpdateMultiOrderMutation, useGetMultiOrderQuery } from '../store/services/multiOrdersApi'
 import CustomerModal from './customer/CustomerModal/index.js'
 
 const GOLD = '#C9A227'
@@ -373,16 +373,48 @@ export default function MultiDateOrderForm() {
     const { themeMode } = useAppTheme()
     const isDark = themeMode === 'dark'
     const navigate = useNavigate()
+    const { id: editId } = useParams()
+    const isEditing = Boolean(editId)
 
     const [customer, setCustomer] = useState({ fullName: '', phoneNumber: '', email: '', address: '', homeDelivery: false, service: false })
     const [dates, setDates] = useState([])
-    const [slots, setSlots] = useState([])  // flat array keyed by _key
+    const [slots, setSlots] = useState([])
     const [status, setStatus] = useState('approve')
     const [errorMsg, setErrorMsg] = useState(null)
 
     const { data: allItems = [] } = useGetItemsQuery()
     const { data: allCustomers = [] } = useGetCustomersQuery()
-    const [createMultiOrder, { isLoading: saving }] = useCreateMultiOrderMutation()
+    const { data: existingOrder } = useGetMultiOrderQuery(editId, { skip: !editId })
+    const [createMultiOrder, { isLoading: creating }] = useCreateMultiOrderMutation()
+    const [updateMultiOrder, { isLoading: updating }] = useUpdateMultiOrderMutation()
+    const saving = creating || updating
+
+    // Pre-fill form when editing
+    useEffect(() => {
+        if (!existingOrder) return
+        const c = existingOrder.customer || {}
+        setCustomer({ customerId: c.customerId || '', fullName: c.fullName || '', phoneNumber: c.phoneNumber || '', email: c.email || '', address: c.address || '', homeDelivery: c.homeDelivery || false, service: c.service || false })
+        setStatus(existingOrder.status || 'approve')
+        if (Array.isArray(existingOrder.slots) && existingOrder.slots.length > 0) {
+            const prefilled = existingOrder.slots.map(s => ({
+                _key: `${s.date}-${s.mealType}-${s._id || Date.now()}`,
+                date: s.date,
+                mealType: s.mealType,
+                time: s.time || '',
+                numberOfPeople: s.numberOfPeople || '',
+                notes: s.notes || '',
+                items: Array.isArray(s.items) ? s.items : [],
+                transport: s.transport || { medium: '', rate: '' },
+                misc: Array.isArray(s.misc) ? s.misc : [],
+                AdvanceAmount: s.AdvanceAmount || '',
+            }))
+            setSlots(prefilled)
+            // Re-create date objects from slot dates (unique dates)
+            const uniqueDates = [...new Set(existingOrder.slots.map(s => s.date))]
+                .map(d => new Date(d))
+            setDates(uniqueDates)
+        }
+    }, [existingOrder])
 
     const bg = isDark ? '#0f0e0b' : '#FDFAF4'
     const cardBg = isDark ? '#1a1800' : '#fff'
@@ -458,18 +490,22 @@ export default function MultiDateOrderForm() {
         }
 
         try {
-            await createMultiOrder(payload).unwrap()
+            if (isEditing) {
+                await updateMultiOrder({ id: editId, ...payload }).unwrap()
+            } else {
+                await createMultiOrder(payload).unwrap()
+            }
             navigate('/multiOrders')
         } catch (err) {
             console.error('[MultiDateOrderForm] submit:', err)
-            setErrorMsg(err?.data?.message || 'Failed to create order.')
+            setErrorMsg(err?.data?.message || `Failed to ${isEditing ? 'update' : 'create'} order.`)
         }
     }
 
     return (
         <Box sx={{ p: { xs: 1.5, sm: 2, md: 3 }, bgcolor: bg, minHeight: '100vh' }}>
             <Typography sx={{ fontSize: { xs: '1.8rem', md: '2.2rem' }, fontWeight: 800, color: textPrimary, mb: 3 }}>
-                New Multi-date Order
+                {isEditing ? 'Edit Multi-date Order' : 'New Multi-date Order'}
             </Typography>
 
             {/* 1. Customer */}
@@ -614,7 +650,7 @@ export default function MultiDateOrderForm() {
                     </Button>
                     <Button variant="contained" disabled={saving} onClick={handleSubmit}
                         sx={{ flex: 1, bgcolor: GOLD, color: '#1a1400 !important', fontWeight: 700, '&:hover': { bgcolor: '#e8c84d' } }}>
-                        {saving ? <CircularProgress size={20} sx={{ color: '#1a1400' }} /> : 'Save Order'}
+                        {saving ? <CircularProgress size={20} sx={{ color: '#1a1400' }} /> : isEditing ? 'Update Order' : 'Save Order'}
                     </Button>
                 </Stack>
             </Box>
