@@ -78,17 +78,17 @@ Everything else depends on this. Auth, scoping, reusable patterns.
 
 ---
 
-## Group 4 — Items ⬜
+## Group 4 — Items ✅
 
 | # | Feature | Status | Notes |
 |---|---|---|---|
-| 4.1 | Fix 500 error on `/items/:item_id` | ⬜ | Backend bug |
-| 4.2 | CRUD items complete fix (incl. lunch category bug) | ⬜ | Repro needed |
-| 4.3 | `/items` page complete redesign (card grid, gold/dark brand) | ⬜ | After CRUD fix |
-| 4.4 | `/items/:item_id` detail page redesign | ⬜ | |
-| 4.5 | `/items/add` and `/items/edit/:item_id` redesign | ⬜ | |
-| 4.6 | Clear button on `/items` (admin) | ⬜ | |
-| 4.7 | Sort items on `/items` | ⬜ | |
+| 4.1 | Fix 500 error on `/items/:item_id` | ✅ | Missing route alias added; controller rewritten with try/catch |
+| 4.2 | CRUD items complete fix (incl. lunch category bug) | ✅ | `checkforAll` mutation bug fixed; category uses filter+join/split |
+| 4.3 | `/items` page complete redesign (card grid, gold/dark brand) | ✅ | Card grid 2→5 cols, search, sort, category tabs, display toggle |
+| 4.4 | `/items/:item_id` detail page redesign | ✅ | Image hero, chips, clean layout |
+| 4.5 | `/items/add` and `/items/edit/:item_id` redesign | ✅ | MUI form, chip category input, image preview |
+| 4.6 | Clear filter button on `/items` | ✅ | Chip appears when filters active |
+| 4.7 | Sort items on `/items` | ✅ | A–Z / Z–A / ₹↑ / ₹↓ toggle |
 
 ---
 

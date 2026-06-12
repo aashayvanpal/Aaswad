@@ -566,6 +566,28 @@ Two-panel MUI Dialog:
 - Right: detail panel showing phone numbers as clickable Chips and addresses as clickable cards
 - Confirm button disabled until customer + phone + address all selected
 
+### Items (Group 4)
+
+**Routes:**
+
+| Frontend path | Backend route | Controller |
+|---|---|---|
+| `/items` | `GET /api/items` | `itemController.list` |
+| `/items/show/:id` | `GET /api/items/show/:id` | `itemController.show` |
+| `/items/add` | `POST /items/add` | `itemController.create` |
+| `/items/edit/:id` | `GET /items/edit/:id` (fetch) + `PUT /items/edit/:id` (save) | `itemController.show / update` |
+| `/items/:id` | `DELETE /items/:id` | `itemController.destroy` |
+
+Note: `/items/show/:id` is also aliased to `/api/items/show/:id` — both hit the same controller. The Vite proxy intercepts all `/items/*` paths for non-HTML requests, so the `GET /api/items/show/:id` form (using the `/api` prefix) is safer for axios calls inside components.
+
+**Item images** are served from `client/public/images/food-item-images/`. DB stores just the filename (e.g. `Sweet-shankarpale.jpg`). The `itemImageUrl()` helper in `List.js` and `Show.js` resolves filenames to `/images/food-item-images/${filename}`. Absolute URLs (`http://...`) and already-rooted paths (`/...`) are passed through unchanged.
+
+**Category field** is `Array` type on the Item schema, not `String`. The `'all'` entry is always prepended on save (so items appear on `/menu` which filters by `'all'`) and stripped in the edit form UI. Never mutate the prop array when editing — the old `checkforAll()` bug did this. The current `categoryWithoutAll()` uses `Array.filter` (no mutation).
+
+**`itemController.js`** follows the same pattern as `approveController`: async/await, try/catch, proper HTTP status codes (400 validation, 404 not found, 500 server), `[ItemController:<fn>]` log prefixes.
+
+**HMR note:** if you see `ReferenceError: id is not defined` on `/items/show/:id`, it's a stale Vite HMR module. Restart the dev server — the old `Show.js` used `window.location.href.split('/')[5]`; the new one uses `useParams()`.
+
 ### Bills (Group 3)
 
 **One builder, two kinds.** `assets/generateBill/buildBill.js` exports `buildBillDoc(order, { variant })` → a jsPDF doc. It is the single source of truth for customer bills — it replaced 5 copy-pasted PDF "types" + 2 HTML print views, all of which only differed by which optional rows showed.
