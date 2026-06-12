@@ -1,201 +1,72 @@
-import axios from '../config/axios.js'
-import React, { useState, useEffect } from 'react'
+import React, { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import {
+    Box, Typography, Stack, Chip, IconButton, Tooltip,
+    CircularProgress, Alert, Divider, Button,
+} from '@mui/material'
+import AddIcon from '@mui/icons-material/Add'
+import DeleteIcon from '@mui/icons-material/Delete'
+import VisibilityIcon from '@mui/icons-material/Visibility'
+import { alpha } from '@mui/material/styles'
+import { useAppTheme } from '../context/ThemeContext'
+import { useGetMultiOrdersQuery, useDeleteMultiOrderMutation } from '../store/services/multiOrdersApi'
 import ConfirmDialog from './ConfirmDialog'
-import { Link } from 'react-router-dom'
-import '../css/OrderList.scss'
-import { Table, Thead, Tbody, Tr, Th, Td } from 'react-super-responsive-table';
-import deleteImg from '../images/delete-icon.png'
-import approveImg from '../images/approve-icon.png'
-import ShowBtn from '../assets/ShowBtn';
-import NavigationBar from './NavigationBar';
 
+const GOLD = '#C9A227'
+const STATUS_COLOR = { approve: GOLD, confirmed: '#66bb6a', completed: '#78909c', rejected: '#ef5350' }
+
+const formatDate = (d) => {
+    if (!d) return '—'
+    try { return new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) }
+    catch { return String(d) }
+}
 
 const MultiOrder = () => {
-
-    const [orders, setOrders] = useState([])
-    const [approves, setApproves] = useState([])
-    const [confirmed, setConfirmed] = useState([])
-    const [completed, setCompleted] = useState([])
+    const { themeMode } = useAppTheme()
+    const isDark = themeMode === 'dark'
+    const navigate = useNavigate()
     const [confirmState, setConfirmState] = useState({ open: false })
 
-    useEffect(() => {
-        //  get request to display all multi orders
-        axios.get('/multiOrders', {
-            headers: {
-                'x-auth': localStorage.getItem('token')
-            }
-        })
-            .then(response => {
-                // console.log('Data : ', response.data)
-                const orders = response.data
+    const { data: orders = [], isLoading, isError, error } = useGetMultiOrdersQuery()
+    const [deleteOrder] = useDeleteMultiOrderMutation()
 
-                console.log('fetching all multiOrders :', orders)
-                setOrders(orders)
+    const bg = isDark ? '#0f0e0b' : '#FDFAF4'
+    const cardBg = isDark ? '#1a1800' : '#fff'
+    const textPrimary = isDark ? 'rgba(255,255,255,0.88)' : '#1a1400'
+    const textMuted = isDark ? 'rgba(255,255,255,0.45)' : 'rgba(0,0,0,0.45)'
+    const border = isDark ? 'rgba(201,162,39,0.18)' : 'rgba(201,162,39,0.25)'
 
-                // // filter for approve 
-                const approves = orders.filter(order => order.status === 'approve')
-                console.log('approves filtered:', approves)
-                setApproves(approves)
-
-                // // filter for confirmed 
-                const confirmed = orders.filter(order => order.status === 'confirmed')
-                console.log('confirmed filtered:', confirmed)
-                setConfirmed(confirmed)
-
-                // // filter for completed 
-                const completed = orders.filter(order => order.status === 'completed')
-                console.log('completed filtered:', completed)
-                setCompleted(completed)
-
-                // console.log('approves state:', approves)
-            })
-            .catch(err => {
-                console.log(err)
-            })
-        // setting state for multiorders
-
-    }, [])
-
-    const handleApproveOrder = (id) => {
-        console.log('clicked on Approve Button ')
-        console.log('Approve this order id: ', id)
-        // change status from approve to confirmed
-        // you have found the id, you have to get the whole item 
-        const foundItem = approves.find(item => item._id === id)
-        console.log('Item found :', foundItem)
-        console.log('Item found\'s status before:', foundItem.status)
-
-        // console.log('current state id',this.state.items.id[itemToToggle])
-        console.log('Edit item : ', foundItem)
-
-        const index = approves.findIndex(item => item._id === id)
-        console.log('the index is :', index)
-
-        console.log('state of approves :', approves)
-        console.log('spread :', ...approves)
-        // console.log('spread index 2:', this.state.items[2])
-        // console.log('spread index 2 display before:', this.state.items[2].display)
-        // console.log('spread index 2 display after:', !this.state.items[2].display)
-
-        var changedItems = approves
-        changedItems[index].status = 'confirmed'
-
-        setConfirmed([changedItems[index], ...confirmed])
-
-        setApproves(changedItems.filter(item => item.status === 'approve'))
-
-        console.log('put request for /orders')
-        console.log('changedItems[index]:', changedItems[index])
-        // put request
-        axios.put(`/multiOrders/${changedItems[index]._id}`, changedItems[index], {
-            headers: {
-                "x-auth": localStorage.getItem('token')
-            }
-        })
-            .then(response => {
-                if (response.data.errors) {
-                    console.log('Validation Error : ', response.data.errors)
-                    window.alert(response.data.message)
-                }
-                else {
-                    console.log('success', response.data)
-                    // order approved email notification
-                    console.log('changed items ', changedItems)
-                    axios.post('/sendEmail/orderApproved', {
-                        'fullName': changedItems[index].customer.fullName,
-                        'email': changedItems[index].customer.email,
-                        'phonenumber': changedItems[index].customer.phoneNumber
-                    })
-                        .catch(err => console.error('[MultiOrder] orderApproved email failed:', err))
-                    console.log('completed Sending email!')
-
-                }
-            })
-            .catch(err => console.error('[MultiOrder] approve order failed:', err))
-    }
-
-    const handleCompleteOrder = (id) => {
-        console.log('clicked on Completed Button ')
-        console.log('Approve this order id: ', id)
-        // change status from approve to confirmed
-        // you have found the id, you have to get the whole item 
-        const foundItem = confirmed.find(item => item._id === id)
-        console.log('Item found :', foundItem)
-        console.log('Item found\'s status before:', foundItem.status)
-
-        console.log('Edit item : ', foundItem)
-
-
-        const index = confirmed.findIndex(item => item._id === id)
-        console.log('the index is :', index)
-
-        console.log('state of confirmed :', confirmed)
-        console.log('spread :', ...confirmed)
-        // console.log('spread index 2:', this.state.items[2])
-        // console.log('spread index 2 display before:', this.state.items[2].display)
-        // console.log('spread index 2 display after:', !this.state.items[2].display)
-
-        var changedItems = confirmed
-        changedItems[index].status = 'completed'
-
-        setCompleted([changedItems[index], ...completed])
-
-        setConfirmed(changedItems.filter(item => item.status === 'confirmed'))
-
-
-        console.log('put request for /orders')
-        console.log('changedItems[index]:', changedItems[index])
-        // put request
-        axios.put(`/multiOrders/${changedItems[index]._id}`, changedItems[index], {
-            headers: {
-                "x-auth": localStorage.getItem('token')
-            }
-        })
-            .then(response => {
-                if (response.data.errors) {
-                    console.log('Validation Error : ', response.data.errors)
-                    window.alert(response.data.message)
-                }
-                else {
-                    console.log('success', response.data)
-                    // this.props.history.push(`/items/show/${response.data._id}`)
-                    // window.location.href = '/items'
-
-                    // order completed email
-                    axios.post('/sendEmail/orderCompleted', { 'email': response.data.customer.email })
-                        .catch(err => console.error('[MultiOrder] orderCompleted email failed:', err))
-
-                }
-            })
-            .catch(err => console.error('[MultiOrder] complete order failed:', err))
-    }
-
-    const handleRemoveOrder = (id, name) => {
-        console.log('remove this id:', id)
-        console.log('remove this name:', name)
-
+    const handleDelete = (order) => {
         setConfirmState({
             open: true,
-            title: 'Delete Order Confirmation',
-            message: `Are you sure you want to delete : ${name}??`,
-            onConfirm: () => {
+            title: 'Delete Multi-date Order',
+            message: `Delete order for ${order.customer?.fullName}?`,
+            onConfirm: async () => {
                 setConfirmState(s => ({ ...s, open: false }))
-                axios.delete(`/multiOrders/${id}`, {
-                    headers: { 'x-auth': localStorage.getItem('token') }
-                })
-                    .then((response) => {
-                        console.log('response data', response.data)
-                        setApproves(a => a.filter(item => item._id !== response.data._id))
-                        setConfirmed(c => c.filter(item => item._id !== response.data._id))
-                        setCompleted(c => c.filter(item => item._id !== response.data._id))
-                        setOrders(o => o.filter(item => item._id !== response.data._id))
-                    })
-                    .catch((err) => console.log('there is an error!', err))
+                try { await deleteOrder(order._id).unwrap() }
+                catch (e) { console.error('[MultiOrder] delete:', e) }
             }
         })
     }
+
+    if (isLoading) return <Box sx={{ display: 'flex', justifyContent: 'center', pt: 10 }}><CircularProgress sx={{ color: GOLD }} /></Box>
+    if (isError) return <Box sx={{ p: 3 }}><Alert severity="error">{error?.data?.message || 'Failed to load orders.'}</Alert></Box>
+
+    // Each order may have new slots[] or legacy orderDates[] — handle both
+    const slotSummary = (order) => {
+        if (Array.isArray(order.slots) && order.slots.length > 0) {
+            const dates = [...new Set(order.slots.map(s => formatDate(s.date)))]
+            const meals = [...new Set(order.slots.map(s => s.mealType))]
+            return `${dates.length} date${dates.length > 1 ? 's' : ''} · ${meals.slice(0, 3).join(', ')}`
+        }
+        if (Array.isArray(order.orderDates) && order.orderDates.length > 0) {
+            return `${order.orderDates.length} date${order.orderDates.length > 1 ? 's' : ''} (legacy)`
+        }
+        return '—'
+    }
+
     return (
-        <div>
+        <Box sx={{ p: { xs: 1.5, sm: 2, md: 3 }, bgcolor: bg, minHeight: '100vh' }}>
             <ConfirmDialog
                 open={confirmState.open}
                 title={confirmState.title}
@@ -204,143 +75,92 @@ const MultiOrder = () => {
                 onConfirm={confirmState.onConfirm}
                 onCancel={() => setConfirmState(s => ({ ...s, open: false }))}
             />
-            <ShowBtn />
-            <div className="multiorder-layout">
-                <NavigationBar />
 
-                <div className="multiorder-content">
-                    <h2 className="multiorder-section-heading">Multiple date orders list</h2>
+            {/* Header */}
+            <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ alignItems: { sm: 'center' }, justifyContent: 'space-between', mb: 3, gap: 2 }}>
+                <Box>
+                    <Typography sx={{ fontSize: { xs: '2rem', md: '2.4rem' }, fontWeight: 800, color: textPrimary, lineHeight: 1 }}>
+                        Multi-date Orders
+                    </Typography>
+                    <Typography sx={{ color: textMuted, fontSize: '0.9rem', mt: 0.5 }}>
+                        {orders.length} order{orders.length !== 1 ? 's' : ''}
+                    </Typography>
+                </Box>
+                <Box component={Link} to="/bulk-orders"
+                    sx={{
+                        display: 'inline-flex', alignItems: 'center', gap: 1,
+                        px: 2.5, py: 1.2, borderRadius: 2,
+                        bgcolor: GOLD, color: '#1a1400',
+                        fontWeight: 700, fontSize: '0.95rem',
+                        textDecoration: 'none',
+                        transition: 'all 0.2s',
+                        '&:hover': { bgcolor: '#e8c84d', transform: 'translateY(-1px)' },
+                    }}>
+                    <AddIcon sx={{ fontSize: '1.2rem' }} /> New Order
+                </Box>
+            </Stack>
 
-                    <div className='order-container order-container--approve'>
+            {orders.length === 0 ? (
+                <Box sx={{ textAlign: 'center', py: 10 }}>
+                    <Typography sx={{ color: textMuted }}>No multi-date orders yet.</Typography>
+                    <Button component={Link} to="/bulk-orders" sx={{ mt: 2, color: GOLD }}>Create one</Button>
+                </Box>
+            ) : (
+                <Box sx={{ bgcolor: cardBg, border: `1px solid ${border}`, borderRadius: 3, overflow: 'hidden' }}>
+                    {orders.map((order, i) => (
+                        <Box key={order._id} sx={{
+                            display: 'flex', alignItems: 'center', gap: 2,
+                            px: 2, py: 1.8,
+                            borderBottom: i < orders.length - 1 ? `1px solid ${border}` : 'none',
+                            '&:hover': { bgcolor: isDark ? 'rgba(255,255,255,0.02)' : 'rgba(0,0,0,0.015)' },
+                        }}>
+                            <Box sx={{ flex: 1, minWidth: 0 }}>
+                                <Stack direction="row" sx={{ alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
+                                    <Typography
+                                        component={Link} to={`/multiOrders/${order._id}`}
+                                        sx={{ fontWeight: 700, fontSize: '0.95rem', color: textPrimary, textDecoration: 'none', '&:hover': { color: GOLD } }}
+                                    >
+                                        {order.customer?.fullName || '—'}
+                                    </Typography>
+                                    <Chip
+                                        label={order.status}
+                                        size="small"
+                                        sx={{
+                                            textTransform: 'capitalize', fontSize: '0.72rem',
+                                            bgcolor: alpha(STATUS_COLOR[order.status] || '#888', 0.15),
+                                            color: STATUS_COLOR[order.status] || textMuted,
+                                            fontWeight: 600,
+                                        }}
+                                    />
+                                </Stack>
+                                <Typography sx={{ fontSize: '0.82rem', color: textMuted, mt: 0.3 }}>
+                                    {slotSummary(order)}
+                                </Typography>
+                            </Box>
 
-                        <h2 className="multiorder-section-heading">Approve orders - {approves.length}</h2>
+                            <Typography sx={{ fontSize: '0.95rem', fontWeight: 700, color: GOLD, flexShrink: 0 }}>
+                                ₹{(order.totalAmount || 0).toLocaleString('en-IN')}
+                            </Typography>
 
-                        <Table className='table-styling multiorder-table'>
-                            <Thead>
-                                <Tr>
-                                    <Th className="listing-table">Sl no</Th>
-                                    <Th className="listing-table">Name</Th>
-                                    <Th className="listing-table">options</Th>
-                                </Tr>
-                            </Thead>
-                            <Tbody>
-                                {approves.map((order, i) => {
-                                    const { fullName } = order.customer
-                                    // console.log(order.orderDates)
-                                    var keys = Object.keys(order.orderDates);
-                                    return (<Tr key={order._id}>
-                                        <Td className="listing-table">{i + 1}.</Td>
-                                        <Td className="listing-table">
-                                            <Link to={`/multiorders/${order._id}`}>{fullName}</Link><br />
-                                            <div>
-                                                {order.orderDates.map(o => {
-                                                    return (
-                                                        <div key={Object.keys(o)}>{Object.keys(o)}</div>
-                                                    )
-                                                })}<br />
-                                            </div>
-                                        </Td>
-                                        <Td className="listing-table">
-                                            <button className="button-color6" onClick={() => handleApproveOrder(order._id)}>
-                                                <img src={approveImg} alt="" height='25px' width='25px' />
-                                            </button>
-                                            <button className="button-color5" onClick={() => handleRemoveOrder(order._id, fullName)}>
-                                                <img src={deleteImg} alt="" className="delete-btn-icon" />
-                                            </button>
-                                        </Td>
-                                    </Tr>)
-                                })}
-                            </Tbody>
-                        </Table>
-                    </div>
-
-                    <div className='order-container order-container--confirmed'>
-
-                        <h2 className="multiorder-section-heading"> Confirmed orders - {confirmed.length}</h2>
-
-                        <Table className='table-styling multiorder-table'>
-                            <Thead>
-                                <Tr>
-                                    <Th className="listing-table">Sl no</Th>
-                                    <Th className="listing-table">Name</Th>
-                                    <Th className="listing-table">options</Th>
-                                </Tr>
-                            </Thead>
-                            <Tbody>
-                                {confirmed.map((order, i) => {
-                                    const { fullName } = order.customer
-                                    // console.log(order.orderDates)
-                                    var keys = Object.keys(order.orderDates);
-                                    return (<Tr key={order._id}>
-                                        <Td className="listing-table">{i + 1}.</Td>
-                                        <Td className="listing-table">
-                                            <Link to={`/multiorders/${order._id}`}>{fullName}</Link><br />
-                                            <div>
-                                                {order.orderDates.map(o => {
-                                                    return (
-                                                        <div key={Object.keys(o)}>{Object.keys(o)}</div>
-                                                    )
-                                                })}<br />
-                                            </div>
-                                        </Td>
-                                        <Td className="listing-table">
-                                            <button className="button-color6" onClick={() => handleCompleteOrder(order._id)}>
-                                                <img src={approveImg} alt="" height='25px' width='25px' />
-                                                Completed
-                                            </button>
-                                            <button className="button-color5" onClick={() => handleRemoveOrder(order._id, fullName)}>
-                                                <img src={deleteImg} alt="" className="delete-btn-icon" />
-                                                delete
-                                            </button>
-                                        </Td>
-                                    </Tr>)
-                                })}
-                            </Tbody>
-                        </Table>
-                    </div>
-
-                    <div className='order-container order-container--completed'>
-
-                        <h2 className="multiorder-section-heading"> Completed orders - {completed.length}</h2>
-
-                        <Table className='table-styling multiorder-table'>
-                            <Thead>
-                                <Tr>
-                                    <Th className="listing-table">Sl no</Th>
-                                    <Th className="listing-table">Name</Th>
-                                    <Th className="listing-table">options</Th>
-                                </Tr>
-                            </Thead>
-                            <Tbody>
-                                {completed.map((order, i) => {
-                                    const { fullName } = order.customer
-                                    // console.log(order.orderDates)
-                                    var keys = Object.keys(order.orderDates);
-                                    return (<Tr key={order._id}>
-                                        <Td className="listing-table">{i + 1}.</Td>
-                                        <Td className="listing-table">
-                                            <Link to={`/multiorders/${order._id}`}>{fullName}</Link><br />
-                                            <div>
-                                                {order.orderDates.map(o => {
-                                                    return (
-                                                        <div key={Object.keys(o)}>{Object.keys(o)}</div>
-                                                    )
-                                                })}<br />
-                                            </div>
-                                        </Td>
-                                        <Td className="listing-table">
-                                            <button className="button-color5" onClick={() => handleRemoveOrder(order._id, fullName)}>
-                                                <img src={deleteImg} alt="" className="delete-btn-icon" />
-                                                delete</button>
-                                        </Td>
-                                    </Tr>)
-                                })}
-                            </Tbody>
-                        </Table>
-                    </div>
-                </div>
-            </div>
-        </div>
+                            <Stack direction="row" spacing={0.5}>
+                                <Tooltip title="View">
+                                    <IconButton component={Link} to={`/multiOrders/${order._id}`} size="small"
+                                        sx={{ color: textMuted, '&:hover': { color: GOLD } }}>
+                                        <VisibilityIcon sx={{ fontSize: '1.1rem' }} />
+                                    </IconButton>
+                                </Tooltip>
+                                <Tooltip title="Delete">
+                                    <IconButton size="small" onClick={() => handleDelete(order)}
+                                        sx={{ color: textMuted, '&:hover': { color: '#ef5350' } }}>
+                                        <DeleteIcon sx={{ fontSize: '1.1rem' }} />
+                                    </IconButton>
+                                </Tooltip>
+                            </Stack>
+                        </Box>
+                    ))}
+                </Box>
+            )}
+        </Box>
     )
 }
 
