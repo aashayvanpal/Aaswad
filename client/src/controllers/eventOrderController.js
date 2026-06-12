@@ -47,15 +47,23 @@ module.exports.addOrder = async (req, res) => {
     } catch (err) { sendError(res, err, 'addOrder') }
 }
 
-// Update a field on a specific sub-order (by sub-order _id)
+// Update fields on a specific sub-order (by sub-order _id)
+// Uses find+modify+save so pre('save') recomputes totalAmount.
 module.exports.update = async (req, res) => {
     try {
+        const { subOrderId, patch } = req.body
+        if (!subOrderId || subOrderId === 'null' || subOrderId === 'undefined') {
+            return res.status(400).json({ message: 'subOrderId is required.' })
+        }
         const event = await EventOrder.findById(req.params.id)
         if (!event) return res.status(404).json({ message: 'Event not found.' })
-        const subOrder = event.orders.id(req.body.subOrderId)
+
+        // Find subdocument by string comparison — avoids ObjectId cast errors
+        const subOrder = event.orders.find(o => String(o._id) === String(subOrderId))
         if (!subOrder) return res.status(404).json({ message: 'Sub-order not found.' })
-        Object.assign(subOrder, req.body.patch)
-        const saved = await event.save()
+
+        Object.assign(subOrder, patch)
+        const saved = await event.save()  // pre('save') recomputes totalAmount
         res.json(saved)
     } catch (err) { sendError(res, err, 'update') }
 }
@@ -77,7 +85,7 @@ module.exports.deleteField = async (req, res) => {
     try {
         const event = await EventOrder.findById(req.params.id)
         if (!event) return res.status(404).json({ message: 'Event not found.' })
-        const subOrder = event.orders.id(req.body.subOrderId)
+        const subOrder = event.orders.find(o => String(o._id) === String(req.body.subOrderId))
         if (subOrder && req.body.fieldName) {
             subOrder[req.body.fieldName] = undefined
             await event.save()

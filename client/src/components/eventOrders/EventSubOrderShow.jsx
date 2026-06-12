@@ -47,10 +47,10 @@ export default function EventSubOrderShow() {
     }
 
     // onPatch: delegate saves to the event sub-order update endpoint
-    // Returns the updated sub-order so Show.js can update its local state
     const handlePatch = async (patch) => {
+        if (!subOrder?._id) throw new Error('Sub-order not ready yet')
         const updatedEvent = await updateSubOrder({ eventId, subOrderId: String(subOrder._id), patch }).unwrap()
-        const updated = updatedEvent.orders?.find(o => String(o._id) === String(subOrderId))
+        const updated = updatedEvent.orders?.find(o => String(o._id) === String(subOrder._id))
         return updated || { ...subOrder, ...patch }
     }
 
