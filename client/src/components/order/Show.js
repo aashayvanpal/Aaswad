@@ -65,7 +65,7 @@ const STATUS_META = {
     rejected:  { label: 'Rejected',  className: 'mos__badge--rejected'  },
 }
 
-const ItemShow = ({ type }) => {
+const ItemShow = ({ type, initialOrder, onPatch, backPath, contextLabel }) => {
 
     const [order, setOrder] = useState({})
     const [id, setId] = useState('')
@@ -111,11 +111,16 @@ const ItemShow = ({ type }) => {
     const [billVariant, setBillVariant] = useState(null) // 'itemized' | 'perPlate' | null
 
     // Single patch helper for sub-edits (transport, advance, misc, status, etc).
-    // Persists via RTK so cache invalidates everywhere; refreshes local `order`
-    // state with the response so derived totals (order.amount.*) stay accurate.
+    // If onPatch prop is provided (event sub-order mode), delegates to it.
+    // Otherwise uses RTK updateOrder (regular order mode).
     const patchOrder = async (patch, ctx) => {
         try {
-            const updated = await updateOrder({ id, ...patch }).unwrap()
+            let updated
+            if (onPatch) {
+                updated = await onPatch(patch)
+            } else {
+                updated = await updateOrder({ id, ...patch }).unwrap()
+            }
             setOrder(updated)
             return updated
         } catch (err) {
@@ -125,101 +130,44 @@ const ItemShow = ({ type }) => {
         }
     }
 
+    // Shared state population — used by both fetch paths and initialOrder prop
+    const populateFromOrder = (order) => {
+        setOrder(order)
+        const c = order.customer || {}
+        const rawDate = c.eventDate ? c.eventDate.toString() : ''
+        const eventDate = rawDate.length >= 10
+            ? rawDate.substr(8, 2) + '/' + rawDate.substr(5, 2) + '/' + rawDate.substr(0, 4)
+            : rawDate
+        setId(order._id)
+        setCustomerId(c.customerId || '')
+        setFullName(c.fullName || '')
+        setAddress(c.address || '')
+        setEmail(c.email || '')
+        setEventDate(eventDate)
+        setEventDateNew(c.eventDate || '')
+        setEventName(c.eventName || '')
+        setNumberOfPeople(c.numberOfPeople || '')
+        setEventTime(c.eventTime || '')
+        setQueries(c.queries || '')
+        setHomeDelievery(c.homeDelivery || false)
+        setPhoneNumber(c.phoneNumber || '')
+        setService(c.service || false)
+        setStatus(order.status || '')
+        setAdvanceAmount(order.AdvanceAmount || '')
+        if (order.transport?.medium) {
+            setMedium(order.transport.medium)
+            setRate(order.transport.rate)
+        }
+        const misc = Array.isArray(order.misc) ? order.misc : []
+        setMiscParticulars(misc)
+        if (misc.length > 0) setShowMiscTable(true)
+        setSelectedItems([...(order.items || [])])
+    }
+
     const singleOrderView = () => {
-        console.log('Order Show component mounted !')
-        console.log('id to show', window.location.href.split('/')[4])
         const id = window.location.href.split('/')[4]
-        axios.get(`/api/orders/${id}`, {
-            headers: {
-                'x-auth': localStorage.getItem('token')
-            }
-        })
-            .then(response => {
-                const order = response.data
-                setOrder(order)
-                console.log('Showing check here :', order)
-                console.log('fullname :', order.customer.fullName)
-                console.log('id :', order._id)
-                console.log('order get the transport :', order)
-
-                let id = order._id
-                let fullName = order.customer.fullName
-                let customer_id = order.customer.customerId
-                let address = order.customer.address
-                let email = order.customer.email
-                let eventName = order.customer.eventName
-                let numberOfPeople = order.customer.numberOfPeople
-                console.log('numberOfPeople :', order.customer.numberOfPeople)
-
-                let eventTime = order.customer.eventTime
-                let queries = order.customer.queries
-
-                let homeDelivery = order.customer.homeDelivery
-                console.log('homeDelivery', homeDelivery)
-                let phoneNumber = order.customer.phoneNumber
-                let service = order.customer.service
-                let items = order.items
-                console.log("====debug items====", items)
-                let status = order.status
-                let eventDate = order.customer.eventDate.toString()
-                let eventDateNew = order.customer.eventDate
-                let advanceAmount = order.AdvanceAmount
-                eventDate = eventDate.substr(8, 2) + "/" + eventDate.substr(5, 2) + "/" + eventDate.substr(0, 4)
-
-                setSelectedItems([...items])
-                let misc = order.misc ? order.misc : []
-                setMiscParticulars(misc)
-                if (order.misc.length != 0) {
-                    setShowMiscTable(true)
-                }
-
-
-                if (order.transport) {
-                    console.log('inside transport condition')
-                    let medium = order.transport.medium
-                    let rate = order.transport.rate
-
-                    setId(id)
-                    setCustomerId(customer_id)
-                    setFullName(fullName)
-                    setAddress(address)
-                    setEmail(email)
-                    setEventDate(eventDate)
-                    setEventDateNew(eventDateNew)
-                    setEventName(eventName)
-                    setNumberOfPeople(numberOfPeople)
-                    setEventTime(eventTime)
-                    setQueries(queries)
-                    setHomeDelievery(homeDelivery)
-                    setPhoneNumber(phoneNumber)
-                    setService(service)
-                    setStatus(status)
-                    setRate(rate)
-                    setMedium(medium)
-                    setAdvanceAmount(advanceAmount)
-                    // Print/PrintDelivery routes now fetch the order from the
-                    // backend via :id (single source of truth). No localStorage.
-                } else {
-                    setId(id)
-                    setCustomerId(customer_id)
-                    setFullName(fullName)
-                    setAddress(address)
-                    setEmail(email)
-                    setEventDate(eventDate)
-                    setEventDateNew(eventDateNew)
-
-                    setEventName(eventName)
-                    setNumberOfPeople(numberOfPeople)
-                    setEventTime(eventTime)
-                    setQueries(queries)
-                    setHomeDelievery(homeDelivery)
-                    setPhoneNumber(phoneNumber)
-                    setService(service)
-                    setStatus(status)
-                    setAdvanceAmount(advanceAmount)
-                }
-
-            })
+        axios.get(`/api/orders/${id}`)
+            .then(response => populateFromOrder(response.data))
             .catch(err => {
                 console.log(err)
             })
@@ -257,19 +205,22 @@ const ItemShow = ({ type }) => {
     }
 
     useEffect(() => {
+        if (initialOrder) {
+            // Event sub-order mode: data is passed in, no fetch needed.
+            populateFromOrder(initialOrder)
+            return
+        }
         switch (type) {
             case "eventOrder": {
-                console.log("Inside event order useEffect")
                 eventOrderView()
             }
                 break;
             default: {
-                console.log("Inside default useEffect")
                 singleOrderView()
                 break;
             }
         }
-    }, [])
+    }, [initialOrder?._id])
 
     const generateBill = () => {
         console.log("Print button clicked!")
@@ -481,6 +432,7 @@ const ItemShow = ({ type }) => {
     }
 
     const handleDeleteOrder = () => {
+        if (backPath) return  // sub-order delete is handled from the event detail page, not here
         setConfirmState({
             open: true,
             title: 'Delete Order',
@@ -525,7 +477,16 @@ const ItemShow = ({ type }) => {
 
             {/* ── Back / Edit nav ──────────────────────────────────── */}
             <div className="mos__nav mos__nav--flex">
-                {type === "eventOrder" && (
+                {/* backPath prop: event sub-order mode */}
+                {backPath && (
+                    <Link to={backPath}>
+                        <button className="mos__nav-btn">
+                            <img src={backIcon} alt="" height="20" width="20" />
+                            {contextLabel ? `Back to ${contextLabel}` : 'Back'}
+                        </button>
+                    </Link>
+                )}
+                {type === "eventOrder" && !backPath && (
                     <Link to={`/eventOrders/${eventOrderRoute}`}>
                         <button className="mos__nav-btn" onClick={() => localStorage.removeItem('orderDetails')}>
                             <img src={backIcon} alt="" height="20" width="20" />
@@ -533,7 +494,7 @@ const ItemShow = ({ type }) => {
                         </button>
                     </Link>
                 )}
-                {type === undefined && (
+                {type === undefined && !backPath && (
                     <Link to="/orders">
                         <button className="mos__nav-btn" onClick={() => localStorage.removeItem('order')}>
                             <img src={backIcon} alt="" height="20" width="20" />
