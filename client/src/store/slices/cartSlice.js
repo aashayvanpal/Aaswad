@@ -35,12 +35,28 @@ const cartSlice = createSlice({
         clearCart(state) {
             state.items = []
             state.editingOrder = null
+            state.prefillOrder = null
         },
         setEditingOrder(state, action) {
             state.editingOrder = action.payload
             if (action.payload?.items) {
                 state.items = action.payload.items.map(i => ({ ...i, quantity: i.quantity || 1 }))
             }
+        },
+        // Reorder: load items + full order prefill into cart as a fresh order.
+        // editingOrder stays null → CustomerRequest submits POST, not PUT.
+        // prefillOrder carries customer/transport/misc/advance so the form
+        // pre-populates everything, letting the caterer adjust before submitting.
+        reorder(state, action) {
+            state.editingOrder = null
+            state.prefillOrder = action.payload || null
+            state.items = (action.payload?.items || []).map(i => ({
+                _id: i.itemId || i._id,
+                name: i.name,
+                price: i.price,
+                measured: i.measured,
+                quantity: i.quantity || 1,
+            }))
         },
     },
 })
@@ -53,6 +69,7 @@ export const {
     setBulkQty,
     clearCart,
     setEditingOrder,
+    reorder,
 } = cartSlice.actions
 
 export default cartSlice.reducer

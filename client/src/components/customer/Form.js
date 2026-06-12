@@ -79,6 +79,7 @@ const CustomerForm = (props) => {
     }
 
     const editingOrder = useSelector(state => state.cart.editingOrder)
+    const prefillOrder = useSelector(state => state.cart.prefillOrder)
     let time = String(new Date()).substr(16, 5)
 
     const [fullName, setFullName] = useState('')
@@ -122,35 +123,57 @@ const CustomerForm = (props) => {
         }
     }
 
+    // Parse eventDate (ISO string or DD/MM/YYYY) + eventTime ("HH:MM") into a Date.
+    const parseDateFromOrder = (eventDate, eventTime) => {
+        const evtTime = eventTime || '12:30'
+        const [hh, mm] = evtTime.split(':').map(Number)
+        if (!eventDate) return null
+        // ISO string (primary format stored by the app)
+        let d = new Date(eventDate)
+        if (!isNaN(d.getTime())) {
+            d.setHours(hh, mm, 0, 0)
+            return d
+        }
+        // Legacy DD/MM/YYYY fallback
+        const parts = eventDate.split('/')
+        if (parts.length === 3) {
+            d = new Date(+parts[2], parts[1] - 1, +parts[0])
+            d.setHours(hh, mm, 0, 0)
+            return d
+        }
+        return null
+    }
+
+    const prefillFromOrder = (src) => {
+        const c = src.customer || {}
+        const evtTime = c.eventTime || '12:30'
+        const dateObj = parseDateFromOrder(c.eventDate, evtTime)
+        if (dateObj) setStartDate(dateObj)
+        setEventTime(evtTime)
+        setFullName(c.fullName || '')
+        setPhoneNumber(c.phoneNumber || '')
+        setEmail(c.email || '')
+        setAddress(c.address || '')
+        setEventName(c.eventName || '')
+        setNumberOfPeople(String(c.numberOfPeople || ''))
+        setId(c.customerId || '')
+        setHomeDelivery(c.homeDelivery || false)
+        setService(c.service || false)
+        setQuerries(c.queries || '')
+        if (src.transport?.medium) {
+            setTransport({ ...src.transport })
+        } else if (c.homeDelivery) {
+            setShowTransportForm(true)
+        }
+        if (src.AdvanceAmount) setAdvanceAmount(src.AdvanceAmount)
+        if (src.misc?.length) setMiscItems(src.misc.map(m => ({ ...m })))
+    }
+
     useEffect(() => {
         if (editingOrder) {
-            const c = editingOrder.customer
-            let evtTime = c.eventTime || '12:30'
-            const dateParts = c.eventDate ? c.eventDate.split('/') : []
-            let dateObject = new Date()
-            if (dateParts.length === 3) {
-                dateObject = new Date(+dateParts[2], dateParts[1] - 1, +dateParts[0])
-                dateObject.setHours(evtTime.split(':')[0], evtTime.split(':')[1])
-            }
-            setStartDate(dateObject)
-            setFullName(c.fullName)
-            setPhoneNumber(c.phoneNumber)
-            setEventTime(evtTime)
-            setEmail(c.email)
-            setAddress(c.address)
-            setEventName(c.eventName)
-            setNumberOfPeople(String(c.numberOfPeople))
-            setId(c.customerId)
-            setHomeDelivery(c.homeDelivery)
-            setService(c.service)
-            setQuerries(c.queries)
-            if (editingOrder.transport?.medium) {
-                setTransport({ ...editingOrder.transport })
-            } else if (c.homeDelivery) {
-                setShowTransportForm(true)
-            }
-            if (editingOrder.AdvanceAmount) setAdvanceAmount(editingOrder.AdvanceAmount)
-            if (editingOrder.misc?.length) setMiscItems(editingOrder.misc.map(m => ({ ...m })))
+            prefillFromOrder(editingOrder)
+        } else if (prefillOrder) {
+            prefillFromOrder(prefillOrder)
         } else {
             axios.get('/account', { headers: { 'x-auth': localStorage.getItem('token') } })
                 .then(res => {

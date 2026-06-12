@@ -21,7 +21,7 @@ import FormControl from '@mui/material/FormControl'
 import axios from '../../config/axios.js'
 import { Link, useNavigate } from 'react-router-dom'
 import { useDispatch } from 'react-redux'
-import { setEditingOrder } from '../../store/slices/cartSlice'
+import { setEditingOrder, reorder } from '../../store/slices/cartSlice'
 import ConfirmDialog from '../ConfirmDialog'
 import { useDeleteOrderMutation, useUpdateOrderMutation } from '../../store/services/ordersApi'
 import { Snackbar, Alert } from '@mui/material'
@@ -291,6 +291,11 @@ const ItemShow = ({ type }) => {
         navigate('/menu')
     }
 
+    const handleReorder = () => {
+        dispatch(reorder(order))
+        navigate('/menu')
+    }
+
     const ShowTransportForm = () => {
         setShowTransportForm(false)
     }
@@ -543,6 +548,12 @@ const ItemShow = ({ type }) => {
                     <img src={updateIcon} alt="" height="20" width="20" />
                     Edit
                 </button>
+                {type === undefined && (
+                    <button className="mos__nav-btn" onClick={handleReorder}>
+                        <img src={updateIcon} alt="" height="20" width="20" />
+                        Reorder
+                    </button>
+                )}
                 <button className="mos__nav-btn" onClick={openEditMode}>
                     <img src={updateIcon} alt="" height="20" width="20" />
                     Edit Details

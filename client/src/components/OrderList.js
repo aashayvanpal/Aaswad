@@ -2,7 +2,7 @@ import React, { useEffect, useState, useCallback, useRef, memo } from 'react'
 import axios from '../config/axios'
 import { Link, useNavigate } from 'react-router-dom'
 import { useDispatch } from 'react-redux'
-import { setEditingOrder } from '../store/slices/cartSlice'
+import { setEditingOrder, reorder } from '../store/slices/cartSlice'
 import '../css/app-css.scss'
 import '../css/OrderList.scss'
 import ConfirmDialog from './ConfirmDialog'
@@ -40,6 +40,7 @@ import HourglassEmptyIcon  from '@mui/icons-material/HourglassEmpty'
 import TaskAltIcon         from '@mui/icons-material/TaskAlt'
 import InventoryIcon       from '@mui/icons-material/Inventory'
 import InboxIcon           from '@mui/icons-material/Inbox'
+import ReplayIcon          from '@mui/icons-material/Replay'
 
 // ── palette ───────────────────────────────────────────────────────────────────
 const GOLD        = '#C9A227'
@@ -157,7 +158,7 @@ const ActionBtn = ({ title, onClick, icon, color, hoverColor }) => (
 
 // Mobile card
 const OrderCard = memo(({ item, i, accent, selectMode, isSelected, onSelect, note, isDark,
-    onEdit, onApprove, onComplete, onDelete }) => (
+    onEdit, onReorder, onApprove, onComplete, onDelete }) => (
     <Box sx={{
         mb: 1.5,
         borderRadius: 2,
@@ -206,6 +207,7 @@ const OrderCard = memo(({ item, i, accent, selectMode, isSelected, onSelect, not
         </Box>
         <Stack direction="row" sx={{ px: 1.5, pb: 1, pt: 0 }}>
             {onEdit    && <ActionBtn title="Edit order"     onClick={() => onEdit(item)}                                  icon={<EditIcon sx={{ fontSize: '1.6rem' }} />}         color={isDark ? 'rgba(255,255,255,0.4)' : 'rgba(0,0,0,0.35)'} hoverColor={GOLD} />}
+            {onReorder && <ActionBtn title="Reorder"        onClick={() => onReorder(item)}                               icon={<ReplayIcon sx={{ fontSize: '1.6rem' }} />}       color={isDark ? 'rgba(255,255,255,0.4)' : 'rgba(0,0,0,0.35)'} hoverColor={GOLD} />}
             {onApprove && <ActionBtn title="Approve"        onClick={() => onApprove(item._id)}                           icon={<CheckCircleIcon sx={{ fontSize: '1.6rem' }} />}  color={ACCENT.confirmed} hoverColor="#66bb6a" />}
             {onComplete && <ActionBtn title="Mark completed" onClick={() => onComplete(item._id)}                          icon={<CheckCircleIcon sx={{ fontSize: '1.6rem' }} />}  color={ACCENT.confirmed} hoverColor="#66bb6a" />}
             {onDelete  && <ActionBtn title="Delete"         onClick={() => onDelete(item._id, item.customer.fullName)}    icon={<DeleteIcon sx={{ fontSize: '1.6rem' }} />}        color="#c62828" hoverColor="#ef5350" />}
@@ -393,6 +395,11 @@ const OrderList = () => {
         navigate('/menu')
     }, [dispatch, navigate])
 
+    const handleReorder = useCallback((item) => {
+        dispatch(reorder(item))
+        navigate('/menu')
+    }, [dispatch, navigate])
+
     const sortList = (setFn, list, dir) =>
         setFn([...list].sort((a, b) => {
             if (a.customer.eventDate > b.customer.eventDate) return dir === 'asc' ? -1 : 1
@@ -538,7 +545,7 @@ const OrderList = () => {
                             <OrderCard key={item._id} item={item} i={i} accent={ACCENT.pending} isDark={isDark}
                                 selectMode={selectMode} isSelected={!!selected[item._id]} onSelect={toggleSelect}
                                 note={item.customer.queries}
-                                onEdit={handleEdit} onApprove={handleApproveOrder} onDelete={handleRemoveOrder}
+                                onEdit={handleEdit} onReorder={handleReorder} onApprove={handleApproveOrder} onDelete={handleRemoveOrder}
                             />
                         ))
                     }
@@ -555,7 +562,7 @@ const OrderList = () => {
                                     <OrderRow key={item._id} item={item} i={i} accent={ACCENT.pending}
                                         isDark={isDark} isSelected={!!selected[item._id]} onSelect={toggleSelect}
                                         showSelect={selectMode}
-                                        onEdit={handleEdit} onApprove={handleApproveOrder} onDelete={handleRemoveOrder}
+                                        onEdit={handleEdit} onReorder={handleReorder} onApprove={handleApproveOrder} onDelete={handleRemoveOrder}
                                     />
                                 ))
                             }
@@ -709,7 +716,7 @@ const OrderList = () => {
 // ── Module-level sub-components (must not be defined inside OrderList) ────────
 
 const OrderRow = memo(({ item, i, accent, showSelect, isDark, isSelected, onSelect,
-    onEdit, onApprove, onComplete, onDelete }) => (
+    onEdit, onReorder, onApprove, onComplete, onDelete }) => (
     <TableRow sx={{
         transition: 'background 0.15s',
         '&:hover': { bgcolor: alpha(accent, isDark ? 0.07 : 0.05) },
@@ -754,6 +761,7 @@ const OrderRow = memo(({ item, i, accent, showSelect, isDark, isSelected, onSele
         <TD>
             <Stack direction="row" spacing={0.5}>
                 {onEdit    && <ActionBtn title="Edit order"      onClick={() => onEdit(item)}                                 icon={<EditIcon sx={{ fontSize: '1.6rem' }} />}        color={isDark ? 'rgba(255,255,255,0.4)' : 'rgba(0,0,0,0.35)'} hoverColor={GOLD} />}
+                {onReorder && <ActionBtn title="Reorder"         onClick={() => onReorder(item)}                              icon={<ReplayIcon sx={{ fontSize: '1.6rem' }} />}      color={isDark ? 'rgba(255,255,255,0.4)' : 'rgba(0,0,0,0.35)'} hoverColor={GOLD} />}
                 {onApprove && <ActionBtn title="Approve"         onClick={() => onApprove(item._id)}                          icon={<CheckCircleIcon sx={{ fontSize: '1.6rem' }} />} color={ACCENT.confirmed} hoverColor="#66bb6a" />}
                 {onComplete && <ActionBtn title="Mark completed" onClick={() => onComplete(item._id)}                         icon={<CheckCircleIcon sx={{ fontSize: '1.6rem' }} />} color={ACCENT.confirmed} hoverColor="#66bb6a" />}
                 {onDelete  && <ActionBtn title="Delete"          onClick={() => onDelete(item._id, item.customer.fullName)}   icon={<DeleteIcon sx={{ fontSize: '1.6rem' }} />}       color="#c62828" hoverColor="#ef5350" />}
