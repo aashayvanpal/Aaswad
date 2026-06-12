@@ -2,7 +2,9 @@ import ShowBtn from "../../../assets/ShowBtn"
 import { useEffect, useState } from "react"
 import NavigationBar from "../../NavigationBar"
 import { showEventOrders } from "../../../apis/eventOrders"
-import { Link } from "react-router-dom"
+import { Link, useNavigate } from "react-router-dom"
+import { useDispatch } from "react-redux"
+import { setEventId as setEventIdInRedux } from "../../../store/slices/cartSlice"
 import generateObjectID from "../../../helperFunctions/generateObjectID"
 import { Table, Thead, Tbody, Tr, Td } from 'react-super-responsive-table';
 import backIcon from '../../../images/back-icon.png'
@@ -16,21 +18,21 @@ import calculateOrderTotal from '../../../helperFunctions/calculateOrderTotal'
 import { updateEventOrder, deleteOrderFromEventOrders } from "../../../apis/eventOrders"
 
 const EventOrdersList = () => {
+    const dispatch = useDispatch()
+    const navigate = useNavigate()
     const [eventName, setEventName] = useState('')
     const [eventDate, setEventDate] = useState('')
     const [advanceAmount, setAdvanceAmount] = useState(null)
     const [eventId, setEventId] = useState('')
     const [searchOrder, setSearchOrder] = useState('')
     const [orders, setOrders] = useState([])
-    const [selectedOrders, setSelectedOrders] = useState([]) // only passing the selected to modal
+    const [selectedOrders, setSelectedOrders] = useState([])
     const [totalItems, setTotalItems] = useState([])
     const [confirmState, setConfirmState] = useState({ open: false })
 
-
     const addEventOrder = () => {
-        console.log("save this in localstorage", eventId)
-        localStorage.setItem('eventId', eventId)
-        window.location.href = '/menu'
+        dispatch(setEventIdInRedux(eventId))  // Redux instead of localStorage
+        navigate('/menu')
     }
     const getEventDetails = async (id) => {
         // gets all event object to render orders

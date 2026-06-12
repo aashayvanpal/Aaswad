@@ -1,102 +1,48 @@
-// const ApproveItem = require('../models/approveItem.js')
 const MultiOrder = require('../../../models/multiOrder.js')
 
-
-// for approveItem
-module.exports.createMultiOrder = (req, res) => {
-    const body = req.body
-    console.log('inside multiOrder save function')
-
-    const order = new MultiOrder(body)
-    // const note = new Note(body)
-    order.save()
-        .then((order) => {
-            res.json(order)
-        })
-        .catch((err) => {
-            console.log('inside multiOrder save error function')
-            res.json(err)
-        })
+function sendError (res, err, ctx) {
+    console.error(`[MultiOrderController:${ctx}]`, err)
+    const status = err?.name === 'ValidationError' ? 400 : 500
+    res.status(status).json({ error: err?.name || 'Error', message: err?.message || 'Something went wrong.' })
 }
 
-
-// // list
-module.exports.list = (req, res) => {
-    MultiOrder.find()
-        .then(order => {
-            res.json(order)
-        })
-        .catch(err => {
-            console.log(err)
-        })
+module.exports.createMultiOrder = async (req, res) => {
+    try {
+        const order = await new MultiOrder(req.body).save()
+        res.status(201).json(order)
+    } catch (err) { sendError(res, err, 'create') }
 }
 
-// // list
-// module.exports.myOrdersList = (req, res) => {
-//     console.log("check this params:", req.params.id)
-//     const id = req.params.id
-//     Order.find({
-//         "customer.customer_id": id
-//     })
-//         .then(order => {
-//             res.json(order)
-//         })
-//         .catch(err => {
-//             console.log(err)
-//         })
-// }
-
-
-// destroy
-module.exports.destroy = (req, res) => {
-    const id = req.params.id
-    console.log('check delete id ', id)
-    MultiOrder.findByIdAndDelete(id)
-        .then(order => {
-            if (order) {
-                res.json(order)
-            } else {
-                res.json({})
-            }
-        })
-        .catch(err => {
-            res.json(err)
-        })
+module.exports.list = async (req, res) => {
+    try {
+        const orders = await MultiOrder.find().lean()
+        res.json(orders)
+    } catch (err) { sendError(res, err, 'list') }
 }
 
-// // show
-module.exports.show = (req, res) => {
-    id = req.params.id
-    MultiOrder.findById(id)
-        .then(order => {
-            if (order) {
-                // note will be either object or null value 
-                // checks to see if the note is present in the db
-                res.json(order) //sends the note 
-
-            } else { //send an empty object 
-                res.json({})
-            }
-        })
-        .catch(err => {
-            res.json(err)
-        })
+module.exports.show = async (req, res) => {
+    try {
+        const order = await MultiOrder.findById(req.params.id).lean()
+        if (!order) return res.status(404).json({ message: 'Multi-order not found.' })
+        res.json(order)
+    } catch (err) { sendError(res, err, 'show') }
 }
 
+module.exports.update = async (req, res) => {
+    try {
+        // Use find+save so the pre('save') hook recomputes slot amounts
+        const order = await MultiOrder.findById(req.params.id)
+        if (!order) return res.status(404).json({ message: 'Multi-order not found.' })
+        Object.assign(order, req.body)
+        const saved = await order.save()
+        res.json(saved)
+    } catch (err) { sendError(res, err, 'update') }
+}
 
-// // update 
-module.exports.update = (req, res) => {
-    const id = req.params.id
-    const body = req.body
-    MultiOrder.findByIdAndUpdate(id, body, { new: true, runValidators: true })
-        .then(order => {
-            if (order) {
-                res.json(order)
-            } else {
-                res.json({})
-            }
-        })
-        .catch(err => {
-            res.json(err)
-        })
+module.exports.destroy = async (req, res) => {
+    try {
+        const order = await MultiOrder.findByIdAndDelete(req.params.id)
+        if (!order) return res.status(404).json({ message: 'Multi-order not found.' })
+        res.json(order)
+    } catch (err) { sendError(res, err, 'destroy') }
 }

@@ -37,6 +37,7 @@ const Queries = lazy(() => import('./components/Queries.js'));
 const SignupCenterContainer = lazy(() => import("./components/SignupCenterContainer.js"));
 const NotFoundPage = lazy(() => import('./components/NotFoundPage.js'));
 const MultiDateOrders = lazy(() => import("./components/MultiDateOrders.js"));
+const MultiDateOrderForm = lazy(() => import("./components/MultiDateOrderForm.jsx"));
 const DisplayCustomers = lazy(() => import("./components/customer/DisplayCustomers.js"));
 const AddCustomerForm = lazy(() => import("./components/customer/AddCustomerForm.js"));
 const ViewCustomer = lazy(() => import('./components/customer/ViewCustomer.js'));
@@ -124,6 +125,7 @@ function App() {
 
                     <Route path="/orders" element={<OrderList />} />
                     <Route path="/bulk-orders" element={<MultiDateOrders />} />
+                    <Route path="/multiOrders/new" element={<MultiDateOrderForm />} />
                     <Route path="/orders/:id" element={<OrderShow />} />
 
                     <Route path="/multiOrders/:id" element={<MultiOrderShow />} />

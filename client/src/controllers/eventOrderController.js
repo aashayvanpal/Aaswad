@@ -1,103 +1,87 @@
 const EventOrder = require('../../../models/eventOrders.js')
 
-// list
-module.exports.list = (req, res) => {
-    EventOrder.find()
-        .then(order => res.json(order))
-        .catch(err => res.json(err))
+function sendError (res, err, ctx) {
+    console.error(`[EventOrderController:${ctx}]`, err)
+    const status = err?.name === 'ValidationError' ? 400 : 500
+    res.status(status).json({ error: err?.name || 'Error', message: err?.message || 'Something went wrong.' })
 }
 
-// create
-module.exports.createEventOrder = (req, res) => {
-    const order = new EventOrder(req.body)
-    order.save()
-        .then(eventOrder => res.json(eventOrder))
-        .catch(err => res.json(err))
+module.exports.list = async (req, res) => {
+    try {
+        const events = await EventOrder.find().lean()
+        res.json(events)
+    } catch (err) { sendError(res, err, 'list') }
 }
 
-// show
-module.exports.show = (req, res) => {
-    const id = req.params.id
-    EventOrder.findById(id)
-        .then(eventDetail => res.json(eventDetail || {}))
-        .catch(err => res.json(err))
+module.exports.createEventOrder = async (req, res) => {
+    try {
+        const event = await new EventOrder(req.body).save()
+        res.status(201).json(event)
+    } catch (err) { sendError(res, err, 'create') }
 }
 
-// destroy
-module.exports.destroy = (req, res) => {
-    const id = req.params.id
-    EventOrder.findByIdAndDelete(id)
-        .then(event => res.json(event || {}))
-        .catch(err => res.json(err))
+module.exports.show = async (req, res) => {
+    try {
+        const event = await EventOrder.findById(req.params.id).lean()
+        if (!event) return res.status(404).json({ message: 'Event not found.' })
+        res.json(event)
+    } catch (err) { sendError(res, err, 'show') }
 }
 
-// update a field inside an order within an event
-module.exports.update = (req, res) => {
-    const id = req.params.id
-    const key = Object.keys(req.body)[0]
-    const updateValue = req.body[key]
-    console.log('eventOrder update:', id, key, updateValue)
-
-    const setField = {}
-    setField[`orders.$.${key}`] = updateValue
-
-    EventOrder.findOneAndUpdate(
-        { 'orders.orderId': id },
-        { $set: setField },
-        { new: true }
-    )
-        .then(updatedDocument => res.json(updatedDocument || {}))
-        .catch(err => res.json(err))
+module.exports.destroy = async (req, res) => {
+    try {
+        const event = await EventOrder.findByIdAndDelete(req.params.id)
+        if (!event) return res.status(404).json({ message: 'Event not found.' })
+        res.json(event)
+    } catch (err) { sendError(res, err, 'destroy') }
 }
 
-// add an order into an existing event
-module.exports.addOrder = (req, res) => {
-    const id = req.params.id
-    const newOrder = req.body
-    console.log('addOrder:', id, newOrder)
-
-    EventOrder.findOneAndUpdate(
-        { _id: id },
-        { $push: { orders: newOrder } },
-        { new: true }
-    )
-        .then(updatedDocument => res.json(updatedDocument || {}))
-        .catch(err => res.json(err))
+// Add a sub-order to an event (called from /request when eventId is in Redux)
+module.exports.addOrder = async (req, res) => {
+    try {
+        const event = await EventOrder.findById(req.params.id)
+        if (!event) return res.status(404).json({ message: 'Event not found.' })
+        event.orders.push(req.body)
+        const saved = await event.save()  // triggers pre('save') → computes amounts
+        res.json(saved)
+    } catch (err) { sendError(res, err, 'addOrder') }
 }
 
-// delete a field from an order inside an event
-module.exports.deleteField = (req, res) => {
-    const id = req.params.id
-    const fieldName = req.body.fieldName
-    console.log('deleteField:', id, fieldName)
-
-    const unsetField = {}
-    unsetField[`orders.$.${fieldName}`] = 1
-
-    EventOrder.findOneAndUpdate(
-        { 'orders.orderId': id },
-        { $unset: unsetField },
-        { new: true }
-    )
-        .then(updatedDocument => {
-            if (updatedDocument) {
-                res.json({ msg: 'successfully deleted field', fieldName })
-            } else {
-                res.json({ msg: 'document not found', id })
-            }
-        })
-        .catch(err => res.json(err))
+// Update a field on a specific sub-order (by sub-order _id)
+module.exports.update = async (req, res) => {
+    try {
+        const event = await EventOrder.findById(req.params.id)
+        if (!event) return res.status(404).json({ message: 'Event not found.' })
+        const subOrder = event.orders.id(req.body.subOrderId)
+        if (!subOrder) return res.status(404).json({ message: 'Sub-order not found.' })
+        Object.assign(subOrder, req.body.patch)
+        const saved = await event.save()
+        res.json(saved)
+    } catch (err) { sendError(res, err, 'update') }
 }
 
-// pull an order out of an event by orderId
-module.exports.deleteEventOrderByID = (req, res) => {
-    const orderIdToDelete = req.params.id
+// Remove a sub-order from an event
+module.exports.deleteEventOrderByID = async (req, res) => {
+    try {
+        const event = await EventOrder.findById(req.params.id)
+        if (!event) return res.status(404).json({ message: 'Event not found.' })
+        const subOrderId = req.body.subOrderId
+        event.orders = event.orders.filter(o => String(o._id) !== String(subOrderId))
+        const saved = await event.save()
+        res.json(saved)
+    } catch (err) { sendError(res, err, 'deleteEventOrderByID') }
+}
 
-    EventOrder.findOneAndUpdate(
-        { 'orders.orderId': orderIdToDelete },
-        { $pull: { orders: { orderId: orderIdToDelete } } },
-        { new: true }
-    )
-        .then(updatedDocument => res.json(updatedDocument || {}))
-        .catch(err => res.json(err))
+// Legacy: deleteField — kept for backward compat; can be removed post-migration
+module.exports.deleteField = async (req, res) => {
+    try {
+        const event = await EventOrder.findById(req.params.id)
+        if (!event) return res.status(404).json({ message: 'Event not found.' })
+        const subOrder = event.orders.id(req.body.subOrderId)
+        if (subOrder && req.body.fieldName) {
+            subOrder[req.body.fieldName] = undefined
+            await event.save()
+        }
+        res.json({ ok: true })
+    } catch (err) { sendError(res, err, 'deleteField') }
 }

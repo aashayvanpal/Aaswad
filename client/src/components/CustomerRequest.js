@@ -4,8 +4,9 @@ import CustomerForm from './customer/Form.js'
 import { addEventOrder } from '../apis/eventOrders';
 import generateObjectID from '../helperFunctions/generateObjectID';
 import { useSelector, useDispatch } from 'react-redux'
-import { clearCart } from '../store/slices/cartSlice'
+import { clearCart, setEventId } from '../store/slices/cartSlice'
 import { useCreateOrderMutation, useUpdateOrderMutation } from '../store/services/ordersApi'
+import { useAddSubOrderMutation } from '../store/services/eventOrdersApi'
 import { slimOrderPayload } from '../utils/orderPayload'
 import { Snackbar, Alert } from '@mui/material'
 
@@ -30,9 +31,11 @@ const CustomerRequest = ({ type = "default" }) => {
     const dispatch = useDispatch()
     const cartItems = useSelector(state => state.cart.items)
     const editingOrder = useSelector(state => state.cart.editingOrder)
+    const eventId = useSelector(state => state.cart.eventId)
 
     const [createOrder] = useCreateOrderMutation()
     const [updateOrder] = useUpdateOrderMutation()
+    const [addSubOrder] = useAddSubOrderMutation()
 
     useEffect(() => {
         axios.get('/account', {
@@ -55,8 +58,30 @@ const CustomerRequest = ({ type = "default" }) => {
     }
 
     const handleCustomerSubmit = async ({ customer: customerData, transport, AdvanceAmount, misc }) => {
+        // If eventId is set in Redux, this is a sub-order for an event
+        if (eventId) {
+            const order = slimOrderPayload({
+                items: cartItems,
+                customer: customerData,
+                transport,
+                AdvanceAmount,
+                misc,
+                status: 'approve',
+            })
+            try {
+                await addSubOrder({ eventId, ...order }).unwrap()
+                dispatch(clearCart())   // clears eventId too
+                setOpenSubmitEnquiryModal(true)
+            } catch (err) {
+                console.error('[CustomerRequest] addSubOrder failed:', err)
+                setErrorMsg(errorMessage(err))
+            }
+            return
+        }
+
         switch (type) {
             case 'eventOrder': {
+                // Legacy path — kept for backward compat; new event flow uses eventId in Redux
                 const orderId = generateObjectID()
                 const order = slimOrderPayload({
                     items: cartItems,

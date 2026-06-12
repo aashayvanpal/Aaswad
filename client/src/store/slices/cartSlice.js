@@ -5,6 +5,7 @@ const cartSlice = createSlice({
     initialState: {
         items: [],          // { _id, name, price, quantity, ...other item fields }
         editingOrder: null, // full order object when editing an existing order
+        eventId: null,      // set when adding a sub-order to an event (replaces localStorage 'eventId')
     },
     reducers: {
         addItem(state, action) {
@@ -36,6 +37,10 @@ const cartSlice = createSlice({
             state.items = []
             state.editingOrder = null
             state.prefillOrder = null
+            state.eventId = null
+        },
+        setEventId(state, action) {
+            state.eventId = action.payload
         },
         setEditingOrder(state, action) {
             state.editingOrder = action.payload
@@ -70,6 +75,7 @@ export const {
     clearCart,
     setEditingOrder,
     reorder,
+    setEventId,
 } = cartSlice.actions
 
 export default cartSlice.reducer
