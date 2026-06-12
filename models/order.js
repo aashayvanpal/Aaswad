@@ -14,14 +14,8 @@ const orderSchema = new Schema({
         required: true
     },
     transport: {
-        medium: {
-            type: String,
-            required: true,
-        },
-        rate: {
-            type: Number,
-            required: true,
-        }
+        medium: { type: String, default: '' },
+        rate:   { type: Number, default: 0 },
     },
     misc: {
         type: Array
