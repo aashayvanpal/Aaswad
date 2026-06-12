@@ -360,194 +360,129 @@ export function buildMultiDateBillDoc (order = {}) {
   const c = order.customer || {}
   const slots = Array.isArray(order.slots) ? order.slots : []
 
-  const doc = new jsPDF('portrait', 'mm', 'a4')
+  const sortedSlots = [...slots].sort((a, b) => {
+    const dd = new Date(a.date) - new Date(b.date)
+    return dd !== 0 ? dd : MEAL_ORDER.indexOf(a.mealType) - MEAL_ORDER.indexOf(b.mealType)
+  })
 
-  drawHeader(doc, 'ESTIMATE')
+  const grandTotal = Number(order.totalAmount) || sortedSlots.reduce((s, sl) => s + (sl.amount?.total || 0), 0)
 
-  // Customer meta — no event name/date since this spans multiple dates
-  const firstDate = slots.length > 0 ? parseEventDate(slots[0].date) : null
-  const lastDate  = slots.length > 0 ? parseEventDate(slots[slots.length - 1].date) : null
-  const dateRange = firstDate && lastDate
+  // Date range for the meta "event" column
+  const uniqueDates = [...new Set(sortedSlots.map(s => s.date))].sort()
+  const firstDate = uniqueDates.length > 0 ? parseEventDate(uniqueDates[0]) : null
+  const lastDate  = uniqueDates.length > 1 ? parseEventDate(uniqueDates[uniqueDates.length - 1]) : firstDate
+  const dateRange = firstDate
     ? (firstDate.isSame(lastDate, 'day')
         ? firstDate.format('DD MMMM YYYY')
         : `${firstDate.format('DD MMM')} – ${lastDate.format('DD MMM YYYY')}`)
     : ''
 
-  // Draw a simplified meta block (no right column since multi-date has no single event)
-  const metaY = 74
-  doc.setFont('helvetica', 'bold'); doc.setFontSize(8); doc.setTextColor(...GOLD)
-  if (doc.setCharSpace) doc.setCharSpace(0.8)
-  doc.text('PREPARED FOR', M, metaY)
-  if (doc.setCharSpace) doc.setCharSpace(0)
-  doc.setFont('times', 'bold'); doc.setFontSize(15.5); doc.setTextColor(...DARK)
-  doc.text(doc.splitTextToSize(c.fullName || '—', CW * 0.6)[0], M, metaY + 8)
-  doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(...INK)
-  if (c.phoneNumber) doc.text(`+91 ${c.phoneNumber}`, M, metaY + 15)
-  if (c.address) {
-    doc.setFontSize(8.5); doc.setTextColor(...MUTE)
-    doc.text(doc.splitTextToSize(c.address, CW * 0.6).slice(0, 2), M, metaY + 21)
-  }
+  const doc = new jsPDF('portrait', 'mm', 'a4')
 
-  if (dateRange) {
-    doc.setFont('helvetica', 'bold'); doc.setFontSize(8); doc.setTextColor(...GOLD)
-    if (doc.setCharSpace) doc.setCharSpace(0.8)
-    doc.text('DATES', CX + 6, metaY)
-    if (doc.setCharSpace) doc.setCharSpace(0)
-    doc.setFont('times', 'bold'); doc.setFontSize(13); doc.setTextColor(...DARK)
-    doc.text(dateRange, CX + 6, metaY + 8)
-    doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(...GOLD)
-    doc.text(`${slots.length} slot${slots.length !== 1 ? 's' : ''}`, CX + 6, metaY + 15)
-  }
+  drawHeader(doc, 'ESTIMATE')
+  drawMeta(doc, 74, {
+    name: c.fullName,
+    mobile: c.phoneNumber,
+    address: c.homeDelivery ? c.address : null,
+    eventName: `Multi-date Order  ·  ${uniqueDates.length} day${uniqueDates.length > 1 ? 's' : ''}`,
+    eventDate: firstDate ? firstDate.toDate() : null,
+    meal: null,
+    guests: null,
+  })
 
-  doc.setDrawColor(...GOLD_SOFT); doc.setLineWidth(0.3)
-  doc.line(M, metaY + 30, PW - M, metaY + 30)
+  // Build one flat autoTable. Each slot is a section:
+  //   - Date + meal header row (gold tint, bold)
+  //   - One row per item (indented name)
+  //   - Slot total row (right-aligned, condensed)
+  //   - Transport / misc / advance rows where present
 
-  // Group slots by date, sorted
-  const byDate = {}
-  for (const s of slots) {
-    const key = s.date
-    if (!byDate[key]) byDate[key] = []
-    byDate[key].push(s)
-  }
-  const sortedDates = Object.keys(byDate).sort()
+  const body = []
+  const styles = []   // per-row style overrides via didParseCell
 
-  let curY = metaY + 38
+  sortedSlots.forEach((slot, si) => {
+    const items = Array.isArray(slot.items) ? slot.items : []
+    const sa = slot.amount || {}
+    const slotSubtotal = items.reduce((s, i) => s + (Number(i.price) || 0) * (Number(i.quantity) || 1), 0)
+    const ed = parseEventDate(slot.date)
+    const dateStr = ed ? ed.format('ddd DD MMM YYYY') : slot.date
 
-  for (const dateKey of sortedDates) {
-    const daySlots = [...byDate[dateKey]]
-      .sort((a, b) => MEAL_ORDER.indexOf(a.mealType) - MEAL_ORDER.indexOf(b.mealType))
+    // Section header: date · meal · time · guests
+    const headerParts = [
+      dateStr,
+      slot.mealType,
+      slot.time,
+      slot.numberOfPeople ? `${slot.numberOfPeople} guests` : null,
+      slot.notes ? `"${slot.notes}"` : null,
+    ].filter(Boolean)
 
-    const dayTotal = daySlots.reduce((s, sl) => s + (sl.amount?.total || 0), 0)
+    body.push([{ content: headerParts.join('   ·   '), colSpan: 4, styles: { fillColor: CREAM_DK, textColor: DARK, fontStyle: 'bold', fontSize: 9.5 } }, { content: rupee(sa.total || slotSubtotal), styles: { fillColor: CREAM_DK, textColor: GOLD, fontStyle: 'bold', fontSize: 9.5, halign: 'right' } }])
 
-    // Check page space — date band needs ~12mm + at least one slot
-    if (curY + 12 > PH - 36) { doc.addPage(); drawMiniHeader(doc); curY = 30 }
+    // Items
+    items.forEach((it, ii) => {
+      body.push([
+        { content: ii + 1, styles: { halign: 'center', textColor: MUTE } },
+        it.name || '',
+        `${it.quantity || 0}${it.measured ? ' ' + it.measured : ''}`,
+        { content: rupee(it.price), styles: { halign: 'right', textColor: MUTE } },
+        { content: rupee((Number(it.price) || 0) * (Number(it.quantity) || 1)), styles: { halign: 'right', fontStyle: 'bold' } },
+      ])
+    })
 
-    // Date band
-    doc.setFillColor(...DARK)
-    doc.rect(M, curY, CW, 10, 'F')
-    const ed = parseEventDate(dateKey)
-    doc.setFont('times', 'bold'); doc.setFontSize(11); doc.setTextColor(...GOLD)
-    doc.text(ed ? ed.format('dddd, DD MMMM YYYY') : dateKey, M + 5, curY + 7)
-    doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(...GOLD_SOFT)
-    doc.text(rupee(dayTotal), PW - M - 5, curY + 7, { align: 'right' })
-    curY += 12
-
-    for (const slot of daySlots) {
-      const items = Array.isArray(slot.items) ? slot.items : []
-      const slotSubtotal = items.reduce((s, i) => s + (Number(i.price) || 0) * (Number(i.quantity) || 1), 0)
-
-      // Check space
-      const neededH = 10 + items.length * 9 + 20
-      if (curY + neededH > PH - 36) { doc.addPage(); drawMiniHeader(doc); curY = 30 }
-
-      // Slot label row
-      doc.setFillColor(...CREAM_DK)
-      doc.rect(M, curY, CW, 8, 'F')
-      doc.setFillColor(...GOLD)
-      doc.rect(M, curY, 2, 8, 'F')
-      doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(...DARK)
-      const slotLabel = [slot.mealType, slot.time, slot.numberOfPeople ? `${slot.numberOfPeople} guests` : null, slot.notes ? `"${slot.notes}"` : null].filter(Boolean).join('   ·   ')
-      doc.text(slotLabel, M + 5, curY + 5.8)
-      curY += 9
-
-      // Items table for this slot
-      if (items.length === 0) {
-        doc.setFont('helvetica', 'italic'); doc.setFontSize(8.5); doc.setTextColor(...MUTE)
-        doc.text('No items recorded', M + 5, curY + 5)
-        curY += 8
-      } else {
-        const body = items.map((it, i) => [
-          i + 1,
-          it.name || '',
-          `${it.quantity || 0}${it.measured ? ' ' + it.measured : ''}`,
-          rupee(it.price),
-          rupee((Number(it.price) || 0) * (Number(it.quantity) || 1)),
-        ])
-
-        doc.autoTable({
-          head: [['#', 'Item', 'Qty', 'Rate', 'Amount']],
-          body,
-          startY: curY,
-          margin: { left: M, right: M, top: 28, bottom: 32 },
-          theme: 'plain',
-          headStyles: {
-            fillColor: [60, 50, 18], textColor: WHITE, fontStyle: 'bold', fontSize: 8,
-            cellPadding: { top: 2.5, bottom: 2.5, left: 3, right: 3 },
-          },
-          columnStyles: {
-            0: { cellWidth: 10, halign: 'center' },
-            1: { cellWidth: 'auto', halign: 'left' },
-            2: { cellWidth: 24, halign: 'center' },
-            3: { cellWidth: 26, halign: 'right' },
-            4: { cellWidth: 30, halign: 'right', fontStyle: 'bold' },
-          },
-          alternateRowStyles: { fillColor: CREAM },
-          styles: {
-            fontSize: 9, textColor: INK, lineColor: [228, 222, 205], lineWidth: 0.1,
-            cellPadding: { top: 2.5, bottom: 2.5, left: 3, right: 3 }, overflow: 'linebreak',
-          },
-          didDrawPage: () => { drawMiniHeader(doc) },
-        })
-        curY = doc.lastAutoTable.finalY + 2
-      }
-
-      // Per-slot summary (transport / misc / advance / total) — right-aligned compact block
-      const sa = slot.amount || {}
-      const hasExtras = (sa.transport > 0) || (sa.misc > 0) || (sa.advance > 0)
-      if (hasExtras || true) {
-        const summaryRows = []
-        summaryRows.push({ label: 'Items subtotal', value: slotSubtotal })
-        if (sa.transport > 0) summaryRows.push({ label: `Transport (${slot.transport?.medium || ''})`, value: sa.transport })
-        if (sa.misc > 0) summaryRows.push({ label: 'Misc', value: sa.misc })
-        if (sa.advance > 0) summaryRows.push({ label: 'Advance paid', value: sa.advance, deduct: true })
-        summaryRows.push({ label: 'Slot total', value: sa.total || slotSubtotal, bold: true })
-
-        const SW = 86, SX = PW - M - SW
-        const ROW_H = 6.5
-        const BOX_H = summaryRows.length * ROW_H + 4
-        if (curY + BOX_H > PH - 36) { doc.addPage(); drawMiniHeader(doc); curY = 30 }
-
-        summaryRows.forEach((row, i) => {
-          const ry = curY + 4 + i * ROW_H
-          if (row.bold) {
-            doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(...DARK)
-          } else if (row.deduct) {
-            doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(...RED)
-          } else {
-            doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(...MUTE)
-          }
-          doc.text(row.label, SX, ry)
-          const val = row.deduct ? `- ${rupee(row.value)}` : rupee(row.value)
-          doc.text(val, PW - M, ry, { align: 'right' })
-        })
-        // Separator above slot total
-        const sepY = curY + 4 + (summaryRows.length - 1) * ROW_H - 3
-        doc.setDrawColor(...FAINT); doc.setLineWidth(0.2)
-        doc.line(SX, sepY, PW - M, sepY)
-
-        curY += BOX_H + 5
-      }
-
-      curY += 3  // gap between slots
+    if (items.length === 0) {
+      body.push([{ content: '—  No items recorded', colSpan: 5, styles: { textColor: MUTE, fontStyle: 'italic' } }])
     }
 
-    curY += 6  // gap between dates
-  }
+    // Extras: transport, misc, advance
+    if (sa.transport > 0) {
+      body.push([{ content: `   Transport (${slot.transport?.medium || ''})`, colSpan: 4, styles: { textColor: MUTE, fontSize: 8.5 } }, { content: rupee(sa.transport), styles: { halign: 'right', textColor: INK, fontSize: 8.5 } }])
+    }
+    if (sa.misc > 0) {
+      body.push([{ content: '   Misc charges', colSpan: 4, styles: { textColor: MUTE, fontSize: 8.5 } }, { content: rupee(sa.misc), styles: { halign: 'right', textColor: INK, fontSize: 8.5 } }])
+    }
+    if (sa.advance > 0) {
+      body.push([{ content: '   Advance paid', colSpan: 4, styles: { textColor: RED, fontSize: 8.5 } }, { content: `- ${rupee(sa.advance)}`, styles: { halign: 'right', textColor: RED, fontSize: 8.5 } }])
+    }
 
-  // Grand total box
-  const grandTotal = Number(order.totalAmount) || slots.reduce((s, sl) => s + (sl.amount?.total || 0), 0)
-  if (curY + 20 > PH - 36) { doc.addPage(); drawMiniHeader(doc); curY = 30 }
+    // Spacer between slots (except last)
+    if (si < sortedSlots.length - 1) {
+      body.push([{ content: '', colSpan: 5, styles: { fillColor: WHITE, cellPadding: 1 } }])
+    }
+  })
 
-  drawOrnament(doc, curY, 50)
-  curY += 6
+  doc.autoTable({
+    head: [['#', 'Item', 'Qty', 'Rate', 'Amount']],
+    body,
+    startY: 108,
+    margin: { left: M, right: M, top: 30, bottom: 32 },
+    theme: 'plain',
+    headStyles: {
+      fillColor: GOLD, textColor: WHITE, fontStyle: 'bold', fontSize: 9,
+      cellPadding: { top: 3.5, bottom: 3.5, left: 3, right: 3 },
+    },
+    columnStyles: {
+      0: { cellWidth: 11, halign: 'center' },
+      1: { cellWidth: 'auto', halign: 'left' },
+      2: { cellWidth: 26, halign: 'center' },
+      3: { cellWidth: 28, halign: 'right' },
+      4: { cellWidth: 32, halign: 'right', fontStyle: 'bold' },
+    },
+    styles: {
+      fontSize: 9.5, textColor: INK, lineColor: [228, 222, 205], lineWidth: 0.1,
+      cellPadding: { top: 3, bottom: 3, left: 3, right: 3 }, overflow: 'linebreak',
+    },
+    didDrawPage: (d) => { if (d.pageNumber > 1) drawMiniHeader(doc) },
+  })
 
-  const GTW = 100, GTX = PW - M - GTW
-  doc.setFillColor(...GOLD)
-  doc.roundedRect(GTX, curY, GTW, 14, 2, 2, 'F')
-  doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.setTextColor(...DARK)
-  doc.text('GRAND TOTAL', GTX + 6, curY + 9.5)
-  doc.setFontSize(13)
-  doc.text(rupee(grandTotal), PW - M - 6, curY + 9.5, { align: 'right' })
+  // Grand total — reuse drawSummary for consistency
+  drawSummary(doc, doc.lastAutoTable.finalY, {
+    subtotal: grandTotal,
+    miscRows: [],
+    transport: 0,
+    transportMedium: '',
+    total: grandTotal,
+    advance: 0,
+    balance: grandTotal,
+  })
 
   finalize(doc, order._id)
   return doc
