@@ -124,8 +124,7 @@ function App() {
                     <Route path="/Calender" element={<h1>Calender :</h1>} />
 
                     <Route path="/orders" element={<OrderList />} />
-                    <Route path="/bulk-orders" element={<MultiDateOrders />} />
-                    <Route path="/multiOrders/new" element={<MultiDateOrderForm />} />
+                    <Route path="/bulk-orders" element={<MultiDateOrderForm />} />
                     <Route path="/orders/:id" element={<OrderShow />} />
 
                     <Route path="/multiOrders/:id" element={<MultiOrderShow />} />
