@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useState, useRef } from 'react'
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider'
 import { DateTimePicker } from '@mui/x-date-pickers/DateTimePicker'
 import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFnsV2'
@@ -110,14 +110,17 @@ const ItemShow = ({ type, initialOrder, onPatch, backPath, contextLabel }) => {
     const [errorMsg, setErrorMsg] = useState(null)
     const [billVariant, setBillVariant] = useState(null) // 'itemized' | 'perPlate' | null
 
-    // Single patch helper for sub-edits (transport, advance, misc, status, etc).
-    // If onPatch prop is provided (event sub-order mode), delegates to it.
-    // Otherwise uses RTK updateOrder (regular order mode).
+    // Keep onPatch in a ref so patchOrder always calls the latest version,
+    // avoiding stale closure issues when EventSubOrderShow re-renders with
+    // a newly-loaded subOrder after the initial null render.
+    const onPatchRef = useRef(onPatch)
+    useEffect(() => { onPatchRef.current = onPatch }, [onPatch])
+
     const patchOrder = async (patch, ctx) => {
         try {
             let updated
-            if (onPatch) {
-                updated = await onPatch(patch)
+            if (onPatchRef.current) {
+                updated = await onPatchRef.current(patch)
             } else {
                 updated = await updateOrder({ id, ...patch }).unwrap()
             }

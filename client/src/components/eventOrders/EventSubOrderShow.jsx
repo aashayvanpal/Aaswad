@@ -10,7 +10,7 @@
  *     updateOrder (PUT /orders/:id)
  *   - Bill includes event name from the parent event
  */
-import React, { useMemo } from 'react'
+import React, { useMemo, useRef, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { Box, CircularProgress, Alert } from '@mui/material'
 import {
@@ -33,6 +33,11 @@ export default function EventSubOrderShow() {
         return event.orders.find(o => String(o._id) === String(subOrderId))
     }, [event, subOrderId])
 
+    // Keep subOrder in a ref so handlePatch always uses the latest value
+    // even after re-renders (avoids stale closure sending null _id)
+    const subOrderRef = useRef(subOrder)
+    useEffect(() => { subOrderRef.current = subOrder }, [subOrder])
+
     if (isLoading) return <Box sx={{ display: 'flex', justifyContent: 'center', pt: 10 }}><CircularProgress sx={{ color: GOLD }} /></Box>
     if (isError || !event) return <Box sx={{ p: 3 }}><Alert severity="error">Event not found.</Alert></Box>
     if (!subOrder) return <Box sx={{ p: 3 }}><Alert severity="error">Sub-order not found in this event.</Alert></Box>
@@ -46,12 +51,15 @@ export default function EventSubOrderShow() {
         },
     }
 
-    // onPatch: delegate saves to the event sub-order update endpoint
+    // onPatch: delegate saves to the event sub-order update endpoint.
+    // Uses subOrderRef so it always has the current subOrder, not
+    // the stale value from the first render.
     const handlePatch = async (patch) => {
-        if (!subOrder?._id) throw new Error('Sub-order not ready yet')
-        const updatedEvent = await updateSubOrder({ eventId, subOrderId: String(subOrder._id), patch }).unwrap()
-        const updated = updatedEvent.orders?.find(o => String(o._id) === String(subOrder._id))
-        return updated || { ...subOrder, ...patch }
+        const current = subOrderRef.current
+        if (!current?._id) throw new Error('Sub-order not ready yet')
+        const updatedEvent = await updateSubOrder({ eventId, subOrderId: String(current._id), patch }).unwrap()
+        const updated = updatedEvent.orders?.find(o => String(o._id) === String(current._id))
+        return updated || { ...current, ...patch }
     }
 
     return (
