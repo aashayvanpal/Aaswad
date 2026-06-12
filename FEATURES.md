@@ -92,15 +92,15 @@ Everything else depends on this. Auth, scoping, reusable patterns.
 
 ---
 
-## Group 5 — Customers ⬜
+## Group 5 — Customers 🟡
 
 | # | Feature | Status | Notes |
 |---|---|---|---|
-| 5.1 | `customersApi.js` RTK Query service + register in store | ⬜ | |
-| 5.2 | CRUD customers — complete audit + fix | ⬜ | |
-| 5.3 | Customer detail page shows all orders filtered to that customer | ⬜ | Inline list |
-| 5.4 | Clicking an order in customer view → `/orders/:id` | ⬜ | |
-| 5.5 | Customer time/history view | ⬜ | Part of 5.3 |
+| 5.1 | `customersApi.js` RTK Query service + register in store | ✅ | 5 hooks: get/list/create/update/delete |
+| 5.2 | CRUD customers — complete audit + fix | ✅ | Controller, api layer, AddCustomerForm alerts→Snackbar, useParams |
+| 5.3 | Customer detail page shows all orders filtered to that customer | ✅ | Filters by `customer.customerId` in ViewCustomer.js |
+| 5.4 | Clicking an order in customer view → `/orders/:id` | ✅ | Table row click navigates |
+| 5.5 | Customer time/history view | ✅ | Part of 5.3 — order table in ViewCustomer |
 | 5.6 | Search customer by address | ⬜ | |
 | 5.7 | Embedded OpenStreetMap on delivery address (order detail + customer view) | ⬜ | No API key needed |
 | 5.8 | Multi-order also creates/links customer record (parity with single order) | ⬜ | Cross-cuts Group 6 |
