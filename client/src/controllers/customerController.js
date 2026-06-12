@@ -1,79 +1,59 @@
 const Customer = require('../../../models/customer.js')
 
-// list
-module.exports.list = (req, res) => {
-    Customer.find()
-        .then(customer => {
-            res.json(customer)
-        })
-        .catch(err => {
-            console.log(err)
-        })
+function sendError (res, err, ctx) {
+    console.error(`[CustomerController:${ctx}]`, err)
+    const status = err?.name === 'ValidationError' ? 400 : 500
+    res.status(status).json({
+        error: err?.name || 'Error',
+        message: err?.message || 'Something went wrong.',
+        details: err?.errors
+    })
 }
 
-// create
-module.exports.create = (req, res) => {
-    const body = req.body
-    const customer = new Customer(body)
-    // const note = new Note(body)
-    customer.save()
-        .then((customer) => {
-            res.json(customer)
-        })
-        .catch((err) => {
-            res.json(err)
-        })
+module.exports.list = async (req, res) => {
+    try {
+        const customers = await Customer.find().lean()
+        res.json(customers)
+    } catch (err) {
+        sendError(res, err, 'list')
+    }
 }
 
-// show
-module.exports.show = (req, res) => {
-    id = req.params.id
-    Customer.findById(id)
-        .then(customer => {
-            if (customer) {
-                // note will be either object or null value 
-                // checks to see if the note is present in the db
-                res.json(customer) //sends the note 
-
-            } else { //send an empty object 
-                res.json({})
-            }
-        })
-        .catch(err => {
-            res.json(err)
-        })
+module.exports.create = async (req, res) => {
+    try {
+        const customer = await new Customer(req.body).save()
+        res.status(201).json(customer)
+    } catch (err) {
+        sendError(res, err, 'create')
+    }
 }
 
-// destroy
-module.exports.destroy = (req, res) => {
-    const id = req.params.id
-    Customer.findByIdAndDelete(id)
-        .then(customer => {
-            if (customer) {
-                res.json(customer)
-            } else {
-                res.json({})
-            }
-        })
-        .catch(err => {
-            res.json(err)
-        })
+module.exports.show = async (req, res) => {
+    try {
+        const customer = await Customer.findById(req.params.id).lean()
+        if (!customer) return res.status(404).json({ message: 'Customer not found.' })
+        res.json(customer)
+    } catch (err) {
+        sendError(res, err, 'show')
+    }
 }
 
-// update 
-module.exports.update = (req, res) => {
-    const id = req.params.id
-    const body = req.body
-    Customer.findByIdAndUpdate(id, body, { new: true,runValidators:true })
-        .then( customer =>{
-            if (customer){
-                res.json(customer)
-            }else{
-                res.json({})
-            }
-        })
-        .catch(err => {
-            res.json(err)
-        })
+module.exports.update = async (req, res) => {
+    try {
+        const customer = await Customer.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true })
+        if (!customer) return res.status(404).json({ message: 'Customer not found.' })
+        res.json(customer)
+    } catch (err) {
+        sendError(res, err, 'update')
+    }
 }
 
+module.exports.destroy = async (req, res) => {
+    try {
+        const customer = await Customer.findByIdAndDelete(req.params.id)
+        if (!customer) return res.status(404).json({ message: 'Customer not found.' })
+        res.json(customer)
+    } catch (err) {
+        sendError(res, err, 'destroy')
+    }
+}

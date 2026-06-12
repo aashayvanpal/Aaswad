@@ -1,32 +1,11 @@
-// api axios calls to perform crud operations for customers
+import axios from '../config/axios'
 
-import axios from "axios"
+export const getAllCustomers = () => axios.get('/customers')
 
-// getAllCustomers
-export const getAllCustomers = () => {
-    return axios.get('/customers', {
-        headers: {
-            'x-auth': localStorage.getItem('token')
-        }
-    })
-}
-// getSingleCustomer
-export const getCustomerById = (id) => {
-    return axios.get(`/customers/${id}`, { "x-auth": localStorage.getItem('token') })
-}
+export const getCustomerById = (id) => axios.get(`/customers/${id}`)
 
+export const createCustomer = (body) => axios.post('/customers', body)
 
-// createCustomer
-export const createCustomer = (customerBody) => {
-    return axios.post('/customers', customerBody, {
-        headers: {
-            "x-auth": localStorage.getItem('token')
-        }
-    })
-}
+export const updateCustomer = (id, body) => axios.put(`/customers/${id}`, body)
 
-// updateCustomer
-export const updateCustomer = (id, customerBody) => {
-    return axios.put(`/customers/${id}`, customerBody, { headers: { "x-auth": localStorage.getItem('token') } })
-}
-// deleteCustomer
+export const deleteCustomer = (id) => axios.delete(`/customers/${id}`)

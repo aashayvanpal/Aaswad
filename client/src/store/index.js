@@ -7,6 +7,7 @@ import {
 import storage from 'redux-persist/lib/storage'
 import cartReducer from './slices/cartSlice'
 import { ordersApi } from './services/ordersApi'
+import { customersApi } from './services/customersApi'
 
 const cartPersistConfig = {
     key: 'cart',
@@ -16,6 +17,7 @@ const cartPersistConfig = {
 const rootReducer = combineReducers({
     cart: persistReducer(cartPersistConfig, cartReducer),
     [ordersApi.reducerPath]: ordersApi.reducer,
+    [customersApi.reducerPath]: customersApi.reducer,
 })
 
 export const store = configureStore({
@@ -25,7 +27,7 @@ export const store = configureStore({
             serializableCheck: {
                 ignoredActions: [FLUSH, REHYDRATE, PAUSE, PERSIST, PURGE, REGISTER],
             },
-        }).concat(ordersApi.middleware),
+        }).concat(ordersApi.middleware, customersApi.middleware),
 })
 
 export const persistor = persistStore(store)
