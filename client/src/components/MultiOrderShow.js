@@ -13,7 +13,7 @@ import { alpha } from '@mui/material/styles'
 import { useAppTheme } from '../context/ThemeContext'
 import { useGetMultiOrderQuery, useDeleteMultiOrderMutation, useUpdateMultiOrderMutation } from '../store/services/multiOrdersApi'
 import ConfirmDialog from './ConfirmDialog'
-import BillPreviewDialog from './order/BillPreviewDialog'
+import { buildMultiDateBillDoc, multiDateBillFilename } from '../assets/generateBill/buildBill'
 
 const GOLD = '#C9A227'
 const STATUS_COLOR = { approve: GOLD, confirmed: '#66bb6a', completed: '#78909c', rejected: '#ef5350' }
@@ -36,6 +36,15 @@ const MultiOrderShow = () => {
     const [updateOrder] = useUpdateMultiOrderMutation()
     const [confirmState, setConfirmState] = useState({ open: false })
     const [billOpen, setBillOpen] = useState(false)
+    const handleBill = () => {
+        try {
+            const doc = buildMultiDateBillDoc(order)
+            const url = doc.output('bloburl')
+            setBillUrl(url)
+            setBillOpen(true)
+        } catch (err) { console.error('[MultiOrderShow] bill:', err); setErrorMsg('Could not generate bill.') }
+    }
+    const [billUrl, setBillUrl] = useState(null)
     const [errorMsg, setErrorMsg] = useState(null)
 
     const bg = isDark ? '#0f0e0b' : '#FDFAF4'
@@ -105,7 +114,7 @@ const MultiOrderShow = () => {
                             <EditIcon />
                         </IconButton>
                     </Tooltip>
-                    <Button startIcon={<ReceiptLongIcon />} onClick={() => setBillOpen(true)}
+                    <Button startIcon={<ReceiptLongIcon />} onClick={handleBill}
                         sx={{ color: GOLD, borderColor: alpha(GOLD, 0.5) }} variant="outlined" size="small">
                         Bill
                     </Button>
@@ -256,18 +265,25 @@ const MultiOrderShow = () => {
                 )
             })}
 
-            {/* Bill preview — passes the order shaped for buildBillDoc */}
-            <BillPreviewDialog
-                open={billOpen}
-                onClose={() => setBillOpen(false)}
-                order={{
-                    ...order,
-                    // Flatten slots into items for the standard bill builder (itemized view)
-                    items: (order.slots || []).flatMap(s => s.items || []),
-                    amount: { total: order.totalAmount || 0, subtotal: order.totalAmount || 0, transport: 0, misc: 0, advance: 0, balance: order.totalAmount || 0 },
-                }}
-                variant="itemized"
-            />
+            {/* Multi-date bill preview */}
+            {billOpen && billUrl && (
+                <Box sx={{
+                    position: 'fixed', inset: 0, zIndex: 1400,
+                    bgcolor: 'rgba(0,0,0,0.7)',
+                    display: 'flex', flexDirection: 'column',
+                }}>
+                    <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', px: 2, py: 1, bgcolor: isDark ? '#1a1800' : '#fff', borderBottom: `1px solid ${border}` }}>
+                        <Typography sx={{ fontWeight: 700, color: textPrimary }}>Multi-date Bill Preview</Typography>
+                        <Stack direction="row" spacing={1}>
+                            <Button size="small" variant="outlined" onClick={() => { const doc = buildMultiDateBillDoc(order); doc.save(multiDateBillFilename(order)) }} sx={{ color: GOLD, borderColor: alpha(GOLD, 0.5) }}>Download PDF</Button>
+                            <IconButton onClick={() => { setBillOpen(false); if (billUrl) URL.revokeObjectURL(billUrl) }} sx={{ color: textMuted }}><DeleteIcon /></IconButton>
+                        </Stack>
+                    </Stack>
+                    <Box sx={{ flex: 1, bgcolor: '#e9e6df' }}>
+                        <iframe src={billUrl} title="Multi-date bill" style={{ width: '100%', height: '100%', border: 'none' }} />
+                    </Box>
+                </Box>
+            )}
         </Box>
     )
 }
