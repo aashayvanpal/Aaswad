@@ -6,23 +6,18 @@ import AddIngredientModal from '../ingredients/modals/addIngredientsModal'
 
 
 const ItemForm = (props) => {
-    const checkforAll = () => {
-        // this function matches for "all" value and removes it else returns the array
-        if (props.item.category.includes('all')) {
-            let newCategory = props.item.category
-            newCategory.shift()
-            // alert("entering true part" + newCategory)
-        }
-        else {
-            return props.item.category
-        }
+    // Strip 'all' from the category array for display/editing — it's
+    // re-added on submit. Never mutate the prop array (Mongoose freezes it).
+    const categoryWithoutAll = () => {
+        const cat = props.item?.category
+        if (!Array.isArray(cat)) return []
+        return cat.filter(c => c !== 'all')
     }
 
     const { ingredients2, setIngredients2 } = props
-    // const [items, setItems] = useState([])
     const [name, setName] = useState(props.item ? props.item.name : "")
     const [price, setPrice] = useState(props.item ? props.item.price : "")
-    const [category, setCategory] = useState(props.item ? checkforAll() : "") // if it contains all , remove it here
+    const [category, setCategory] = useState(props.item ? categoryWithoutAll().join(', ') : "")
     const [measured, setMeasured] = useState(props.item ? props.item.measured : "")
     const [imgeURL, setImgeURL] = useState(props.item ? props.item.imgUrl : "default.png")
     const [description, setDescription] = useState(props.item ? props.item.description : "")
@@ -36,18 +31,12 @@ const ItemForm = (props) => {
         e.preventDefault()
         console.log("Add item button clicked!")
 
-        let categories = []
-        categories.push("all")
-        let categoryArray = []
-        if (Array.isArray(category)) {
-            categories = category
-        } else {
-
-            category.split(",").map(category => { return categories.push(category) })
-        }
-        console.log("categories setState array :", categories)
-        console.log("ingrediends2 array :", ingredients2)
-        // alert("ig2" + JSON.stringify(selectedValues))
+        // Build category array: always starts with 'all', then user-entered
+        // values (comma-separated string → trimmed array, duplicates removed).
+        const userCats = Array.isArray(category)
+            ? category
+            : category.split(',').map(c => c.trim()).filter(Boolean)
+        const categories = ['all', ...userCats.filter(c => c !== 'all')]
         const item = {
             name: name,
             price: price,

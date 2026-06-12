@@ -1,80 +1,59 @@
 const Item = require('../../../models/item.js')
 
-// list
-module.exports.list = (req, res) => {
-    Item.find()
-        .then(item => {
-            res.json(item)
-        })
-        .catch(err => {
-            console.log(err)
-        })
+function sendError (res, err, ctx) {
+    console.error(`[ItemController:${ctx}]`, err)
+    const status = err?.name === 'ValidationError' ? 400 : 500
+    res.status(status).json({
+        error: err?.name || 'Error',
+        message: err?.message || 'Something went wrong.',
+        details: err?.errors
+    })
 }
 
-// create
-module.exports.create = (req, res) => {
-    const body = req.body
-    const item = new Item(body)
-    // const note = new Note(body)
-    item.save()
-        .then((item) => {
-            res.json(item)
-        })
-        .catch((err) => {
-            res.json(err)
-        })
+module.exports.list = async (req, res) => {
+    try {
+        const items = await Item.find().lean()
+        res.json(items)
+    } catch (err) {
+        sendError(res, err, 'list')
+    }
 }
 
-// show
-module.exports.show = (req, res) => {
-    id = req.params.id
-    Item.findById(id)
-        .then(item => {
-            if (item) {
-                // note will be either object or null value 
-                // checks to see if the note is present in the db
-                res.json(item) //sends the note 
-
-            } else { //send an empty object 
-                res.json({})
-            }
-        })
-        .catch(err => {
-            res.json(err)
-        })
+module.exports.create = async (req, res) => {
+    try {
+        const item = await new Item(req.body).save()
+        res.status(201).json(item)
+    } catch (err) {
+        sendError(res, err, 'create')
+    }
 }
 
-// destroy
-module.exports.destroy = (req, res) => {
-    const id = req.params.id
-    Item.findByIdAndDelete(id)
-        .then(item => {
-            if (item) {
-
-                res.json(item)
-            } else {
-                res.json({})
-            }
-        })
-        .catch(err => {
-            res.json(err)
-        })
+module.exports.show = async (req, res) => {
+    try {
+        const item = await Item.findById(req.params.id).lean()
+        if (!item) return res.status(404).json({ message: 'Item not found.' })
+        res.json(item)
+    } catch (err) {
+        sendError(res, err, 'show')
+    }
 }
 
-// update 
-module.exports.update = (req, res) => {
-    const id = req.params.id
-    const body = req.body
-    Item.findByIdAndUpdate(id, body, { new: true, runValidators: true })
-        .then(item => {
-            if (item) {
-                res.json(item)
-            } else {
-                res.json({})
-            }
-        })
-        .catch(err => {
-            res.json(err)
-        })
+module.exports.update = async (req, res) => {
+    try {
+        const item = await Item.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true })
+        if (!item) return res.status(404).json({ message: 'Item not found.' })
+        res.json(item)
+    } catch (err) {
+        sendError(res, err, 'update')
+    }
 }
 
+module.exports.destroy = async (req, res) => {
+    try {
+        const item = await Item.findByIdAndDelete(req.params.id)
+        if (!item) return res.status(404).json({ message: 'Item not found.' })
+        res.json(item)
+    } catch (err) {
+        sendError(res, err, 'destroy')
+    }
+}

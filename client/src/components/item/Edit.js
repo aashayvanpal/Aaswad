@@ -1,70 +1,44 @@
+"use client"
 import React, { useEffect, useState } from 'react'
 import axios from '../../config/axios'
 import ItemForm from './Form.js'
 import NavigationBar from '../NavigationBar'
 import ShowBtn from '../../assets/ShowBtn'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Snackbar, Alert } from '@mui/material'
 import { getIngredients } from './item-helpers/item-functions'
 import '../../css/itemForm.scss'
-const EditItem = (props) => {
+
+const EditItem = () => {
+    const { id } = useParams()
+    const navigate = useNavigate()
     const [item, setItem] = useState({})
     const [ingredients, setIngredients] = useState([])
-
-
-    const fetchIngredients = async () => {
-        const fetchedIngredients = await getIngredients()
-        setIngredients([...fetchedIngredients])
-    }
+    const [errorMsg, setErrorMsg] = useState(null)
 
     useEffect(() => {
-        console.log('props:', props)
-        console.log('id to edit', window.location.href.split('/')[5])
-        const id = window.location.href.split('/')[5]
-
-        axios.get(`/items/edit/${id}`, {
-            headers: {
-                'x-auth': localStorage.getItem('token')
-            }
-        })
-            .then(response => {
-                const item = response.data
-                // this.setState({ item })
-                setItem(item)
-                console.log('Edit :', item)
-            })
+        axios.get(`/items/edit/${id}`)
+            .then(response => setItem(response.data))
             .catch(err => {
-                console.log(err)
+                console.error('[EditItem] fetch failed:', err)
+                setErrorMsg('Failed to load item.')
             })
-
-        fetchIngredients()
-
-    }, [])
+        getIngredients().then(r => setIngredients([...r]))
+    }, [id])
 
     const handleItemSubmit = (item) => {
-        console.log('Edit item : ', item)
-        console.log('ingredients : ', ingredients)
-
-
-        axios.put(`/items/edit/${item.id}`, item, {
-            headers: {
-                "x-auth": localStorage.getItem('token')
-            }
-        })
+        axios.put(`/items/edit/${item.id}`, item)
             .then(response => {
                 if (response.data.errors) {
-                    console.log('Validation Error : ', response.data.errors)
-                    window.alert(response.data.message)
-                }
-                else {
-                    console.log('success', response.data)
-                    localStorage.removeItem("cartItems")
-                    console.log('localstorage cleared')
-                    // this.props.history.push(`/items/show/${response.data._id}`)
-                    window.location.href = '/items'
-
+                    setErrorMsg(response.data.message || 'Validation failed.')
+                } else {
+                    navigate('/items')
                 }
             })
-            .catch(err => alert("There was an error in adding item " + err))
+            .catch(err => {
+                console.error('[EditItem] update failed:', err)
+                setErrorMsg(err?.response?.data?.message || 'Failed to update item. Please try again.')
+            })
     }
 
     return (
@@ -83,6 +57,16 @@ const EditItem = (props) => {
                     />}
                 </div>
             </div>
+            <Snackbar
+                open={Boolean(errorMsg)}
+                autoHideDuration={6000}
+                onClose={() => setErrorMsg(null)}
+                anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
+            >
+                <Alert severity="error" variant="filled" onClose={() => setErrorMsg(null)}>
+                    {errorMsg}
+                </Alert>
+            </Snackbar>
         </div>
     )
 }
