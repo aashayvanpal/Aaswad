@@ -210,6 +210,12 @@ const drawSummary = (doc, startY, { subtotal, miscRows, transport, transportMedi
 }
 
 // ─── Frame + footer on every page; mini-crest on page 2+ ─────────
+const drawMiniHeader = (doc) => {
+  doc.setFont('times', 'bold'); doc.setFontSize(13); doc.setTextColor(...GOLD)
+  doc.text('Aaswad Caterers', CX, 20, { align: 'center' })
+  drawOrnament(doc, 25, 40)
+}
+
 const finalize = (doc, orderId) => {
   const pages = doc.internal.getNumberOfPages()
   for (let p = 1; p <= pages; p++) {
