@@ -1,4 +1,4 @@
-import React, { useContext } from 'react'
+import React from 'react'
 import { Link } from 'react-router-dom'
 import Button from '@mui/material/Button'
 import Table from '@mui/material/Table'
@@ -16,7 +16,6 @@ import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined'
 import DeleteSweepIcon from '@mui/icons-material/DeleteSweep'
 import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded'
 import NoItemsInCart from '../images/2.jpg'
-import VisibilityContext from './Context.js'
 import '../css/AdminCart.scss'
 import { useSelector, useDispatch } from 'react-redux'
 import { removeItem, updateQty, updatePrice, clearCart } from '../store/slices/cartSlice'
@@ -24,24 +23,8 @@ import { removeItem, updateQty, updatePrice, clearCart } from '../store/slices/c
 const AdminCart = ({ bulkQtyInput, onBulkQtyChange, tableHead, rowHover, text, textMuted, totalColor }) => {
     const dispatch = useDispatch()
     const cartItems = useSelector(state => state.cart.items)
-    const { actions } = useContext(VisibilityContext)
     const total = cartItems.reduce((sum, i) => sum + i.quantity * i.price, 0)
 
-    const multiOrder = () => {
-        let order = actions.orderDates
-        const bulkDate = localStorage.getItem('bulkOrderSetting')
-            ? JSON.parse(localStorage.getItem('bulkOrderSetting'))[0] : ''
-        const bulkMealType = localStorage.getItem('bulkOrderSetting')
-            ? JSON.parse(localStorage.getItem('bulkOrderSetting'))[1] : ''
-        const bulkIndex = localStorage.getItem('bulkOrderSetting')
-            ? JSON.parse(localStorage.getItem('bulkOrderSetting'))[2] : ''
-        order[bulkIndex][bulkDate][bulkMealType].items = cartItems
-        order[bulkIndex][bulkDate][bulkMealType].amount = total
-        actions.setOrderDates(order)
-        localStorage.setItem('bulkOrders', JSON.stringify(order))
-        dispatch(clearCart())
-        actions.setShowMultiDateComponent(true)
-    }
 
     if (cartItems.length === 0) {
         return (
@@ -127,16 +110,6 @@ const AdminCart = ({ bulkQtyInput, onBulkQtyChange, tableHead, rowHover, text, t
                     <Button variant="contained" size="small" endIcon={<ArrowForwardRoundedIcon />}
                         sx={{ bgcolor: '#C9A227', color: '#000', fontWeight: 700, '&:hover': { bgcolor: '#e8c84d' } }}>
                         Proceed
-                    </Button>
-                </Link>
-                <Button variant="outlined" size="small" onClick={multiOrder}
-                    sx={{ borderColor: '#5d522c', color: '#5d522c', fontWeight: 600 }}>
-                    Multi-Date Order
-                </Button>
-                <Link to='/requestEventOrder'>
-                    <Button variant="outlined" size="small"
-                        sx={{ borderColor: '#5d522c', color: '#5d522c', fontWeight: 600 }}>
-                        Event Order
                     </Button>
                 </Link>
             </Box>
