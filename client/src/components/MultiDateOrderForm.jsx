@@ -23,10 +23,10 @@ import {
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import AddIcon from '@mui/icons-material/Add'
 import DeleteIcon from '@mui/icons-material/Delete'
-import PersonSearchIcon from '@mui/icons-material/PersonSearch'
 import { alpha } from '@mui/material/styles'
 import { useAppTheme } from '../context/ThemeContext'
 import { useGetItemsQuery } from '../store/services/itemsApi'
+import { useGetCustomersQuery } from '../store/services/customersApi'
 import { useCreateMultiOrderMutation } from '../store/services/multiOrdersApi'
 import CustomerModal from './customer/CustomerModal/index.js'
 
@@ -263,13 +263,13 @@ export default function MultiDateOrderForm() {
     const navigate = useNavigate()
 
     const [customer, setCustomer] = useState({ fullName: '', phoneNumber: '', email: '', address: '', homeDelivery: false, service: false })
-    const [customerModalOpen, setCustomerModalOpen] = useState(false)
     const [dates, setDates] = useState([])
     const [slots, setSlots] = useState([])  // flat array keyed by _key
     const [status, setStatus] = useState('approve')
     const [errorMsg, setErrorMsg] = useState(null)
 
     const { data: allItems = [] } = useGetItemsQuery()
+    const { data: allCustomers = [] } = useGetCustomersQuery()
     const [createMultiOrder, { isLoading: saving }] = useCreateMultiOrderMutation()
 
     const bg = isDark ? '#0f0e0b' : '#FDFAF4'
@@ -315,17 +315,18 @@ export default function MultiDateOrderForm() {
         }, 0)
     , [slots])
 
-    const handleCustomerSelect = ({ customer: c, phoneNumber, address }) => {
+    const handleCustomerSelect = ({ selectedCustomer, selectedPhoneNumber, selectedAddress }) => {
+        if (!selectedCustomer) return
+        const c = allCustomers.find(cu => cu.fullName === selectedCustomer)
         setCustomer({
-            customerId: c._id,
-            fullName: c.fullName,
-            email: c.email || '',
-            phoneNumber: phoneNumber ? Object.values(phoneNumber)[0] : '',
-            address: address ? Object.values(address)[0] : '',
+            customerId: c?._id || '',
+            fullName: selectedCustomer,
+            email: c?.email || '',
+            phoneNumber: selectedPhoneNumber || '',
+            address: selectedAddress || '',
             homeDelivery: false,
             service: false,
         })
-        setCustomerModalOpen(false)
     }
 
     const handleSubmit = async () => {
@@ -363,10 +364,11 @@ export default function MultiDateOrderForm() {
             <Box sx={{ bgcolor: cardBg, border: `1px solid ${border}`, borderRadius: 3, p: 2.5, mb: 3 }}>
                 <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
                     <Typography sx={{ fontWeight: 700, color: textPrimary }}>Customer</Typography>
-                    <Button startIcon={<PersonSearchIcon />} onClick={() => setCustomerModalOpen(true)}
-                        sx={{ color: GOLD, borderColor: alpha(GOLD, 0.5) }} variant="outlined" size="small">
-                        Pick from DB
-                    </Button>
+                    <CustomerModal
+                        buttonLabel="Pick from DB"
+                        customers={allCustomers}
+                        setSelectedCustomerDetails={handleCustomerSelect}
+                    />
                 </Stack>
                 <Stack spacing={1.5}>
                     <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
@@ -504,12 +506,6 @@ export default function MultiDateOrderForm() {
                     </Button>
                 </Stack>
             </Box>
-
-            <CustomerModal
-                open={customerModalOpen}
-                onClose={() => setCustomerModalOpen(false)}
-                onConfirm={handleCustomerSelect}
-            />
 
             <Snackbar open={Boolean(errorMsg)} autoHideDuration={5000} onClose={() => setErrorMsg(null)}
                 anchorOrigin={{ vertical: 'top', horizontal: 'center' }}>
