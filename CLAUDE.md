@@ -566,6 +566,69 @@ Two-panel MUI Dialog:
 - Right: detail panel showing phone numbers as clickable Chips and addresses as clickable cards
 - Confirm button disabled until customer + phone + address all selected
 
+### Multi-date Orders + Event Orders (Group 6)
+
+**Multi-date Order schema** (`models/multiOrder.js`):
+```
+slots: [{ date(ISO), mealType(enum), time, numberOfPeople, notes,
+          items[slim], transport{medium,rate}, misc[], AdvanceAmount,
+          amount{subtotal,transport,misc,advance,total,balance} }]
+customer: { customerId, fullName, phoneNumber, email, address, homeDelivery, service }
+totalAmount   ← sum of slots[].amount.total, computed by pre('save')
+```
+Each slot's `amount` is computed by `computeOrderAmount()` (same helper as Order). Transport/misc/advance are **per-slot** — each day can have independent delivery and charges.
+
+Creation UI: `MultiDateOrderForm.jsx` — single-page, no /menu navigation. Inline item typeahead searches RTK items cache. Dates via react-multi-date-picker. Edit mode at `/multiOrders/:id/edit` reuses the same form with `useGetMultiOrderQuery` pre-fill.
+
+Bill: `buildMultiDateBillDoc(order)` in `buildBill.js` — 3-column table: Date | Particulars (meal · people) | Amount. Transport/misc/advance as indented sub-rows. No item listing. **Formatting still needs polish — see note below.**
+
+---
+
+**Event Order schema** (`models/eventOrders.js`):
+```
+eventName, eventDate(ISO), status
+orders: [embedded sub-orders — NOT refs to Order collection]
+totalAmount   ← sum of orders[].amount.total, computed by pre('save')
+```
+Sub-orders are **embedded** (not refs) because they only exist in the event context and should never appear in the main `/orders` list. Each sub-order mirrors the Order shape: `customer{}`, `items[slim]`, `transport`, `misc[]`, `AdvanceAmount`, `status`, `amount{}`.
+
+**Event context flow (Redux, not localStorage):**
+```
+Event detail page → "Add Sub-order" → dispatch(setEventId(eventId)) → navigate('/menu')
+/menu → cart → /request (CustomerRequest)
+CustomerRequest: if eventId in Redux → calls addSubOrder({ eventId, ...slimPayload })
+  → PUT /eventOrders/:id → appended to orders[], pre('save') recomputes totalAmount
+  → clearCart() wipes eventId
+```
+
+**Routes:**
+| Path | Component | Notes |
+|---|---|---|
+| `/eventOrders` | `eventOrders/index.js` | List, create (dialog), delete |
+| `/eventOrders/:id` | `eventOrders/list/index.js` | Event detail, sub-order list, add sub-order |
+| `/eventOrders/:id/orders/:subOrderId` | `EventSubOrderShow.jsx` | Sub-order view/edit — same UX as `/orders/:id` |
+| `/multiOrders` | `MultiOrder.js` | List, 3 status sections, search/sort |
+| `/multiOrders/:id` | `MultiOrderShow.js` | Show slots by date, status chips, bill |
+| `/bulk-orders` | `MultiDateOrderForm.jsx` | Create |
+| `/multiOrders/:id/edit` | `MultiDateOrderForm.jsx` | Edit (pre-filled via RTK) |
+
+**Sub-order view/edit philosophy:** `EventSubOrderShow.jsx` should be a **thin data wrapper** — it fetches the EventOrder, finds the sub-order by `_id`, then renders the same detail UI as `order/Show.js`. Sub-orders are real orders (same schema), just embedded in the event. Do not duplicate UI logic — share it. The only differences from a regular order detail are: back button goes to `/eventOrders/:eventId`, bill includes event name.
+
+**Bills:**
+- Regular order: `buildBillDoc(order, { variant })` — 'itemized' or 'perPlate'
+- Multi-date order: `buildMultiDateBillDoc(order)` — date/slot structured, no item listing
+- Event sub-order: `buildBillDoc(subOrder, { variant })` — same as regular order; pass `eventName` from parent event to include on the bill
+- Preview: `BillPreviewDialog` — WYSIWYG iframe, Download/Print/WhatsApp. Use for ALL bill previews including event sub-orders.
+
+**⚠️ Multi-date bill formatting — pending work:**
+Structure is correct (Date | Particulars | Amount, transport/misc/advance as sub-rows). Needs visual polish: spacing, column widths, font sizes. Do NOT restructure — only tweak sizes.
+
+**RTK services:** `multiOrdersApi`, `eventOrdersApi`, `itemsApi` — all registered in `store/index.js`.
+
+**Migration scripts:** `scripts/migrateMultiOrders.js` and `scripts/migrateEventOrders.js` — idempotent, both already applied to production data.
+
+---
+
 ### Items (Group 4)
 
 **Routes:**

@@ -26,7 +26,7 @@ import LocalShippingIcon   from '@mui/icons-material/LocalShipping'
 import PaymentsIcon        from '@mui/icons-material/Payments'
 import { useAppTheme }     from '../../context/ThemeContext'
 import { useGetEventOrderQuery, useUpdateSubOrderMutation } from '../../store/services/eventOrdersApi'
-import { buildBillDoc, billFilename } from '../../assets/generateBill/buildBill'
+import BillPreviewDialog from '../order/BillPreviewDialog'
 
 const GOLD = '#C9A227'
 const STATUS_COLOR = { approve: GOLD, confirmed: '#66bb6a', completed: '#78909c', rejected: '#ef5350' }
@@ -52,6 +52,7 @@ export default function EventSubOrderShow() {
     const [miscItems, setMiscItems] = useState([])
     const [errorMsg, setErrorMsg] = useState(null)
     const [saving, setSaving] = useState(false)
+    const [billVariant, setBillVariant] = useState(null)
 
     const bg = isDark ? '#0f0e0b' : '#FDFAF4'
     const cardBg = isDark ? '#1a1800' : '#fff'
@@ -146,13 +147,16 @@ export default function EventSubOrderShow() {
         await patch({ status }, 'status')
     }
 
-    const handleBill = () => {
-        try {
-            const orderForBill = { _id: subOrder._id, customer: c, items: subOrder.items, transport: subOrder.transport, misc: subOrder.misc, AdvanceAmount: subOrder.AdvanceAmount, amount: a }
-            const doc = buildBillDoc(orderForBill, { variant: 'itemized' })
-            doc.save(billFilename(orderForBill))
-        } catch (e) { setErrorMsg('Could not generate bill.') }
-    }
+    // Build the order object for BillPreviewDialog — inject event name so it appears on the bill
+    const orderForBill = subOrder ? {
+        _id: subOrder._id,
+        customer: { ...c, eventName: c.eventName || event?.eventName },
+        items: subOrder.items,
+        transport: subOrder.transport,
+        misc: subOrder.misc,
+        AdvanceAmount: subOrder.AdvanceAmount,
+        amount: subOrder.amount,
+    } : null
 
     const fieldRow = (label, val) => val ? (
         <Box sx={{ display: 'flex', gap: 2, py: 1.2, borderBottom: `1px solid ${border}` }}>
@@ -200,9 +204,13 @@ export default function EventSubOrderShow() {
                             </Button>
                         </>
                     )}
-                    <Button startIcon={<ReceiptLongIcon />} variant="outlined" onClick={handleBill}
+                    <Button startIcon={<ReceiptLongIcon />} variant="outlined" onClick={() => setBillVariant('itemized')}
                         sx={{ color: GOLD, borderColor: alpha(GOLD, 0.5) }}>
-                        Bill
+                        Itemized Bill
+                    </Button>
+                    <Button variant="outlined" onClick={() => setBillVariant('perPlate')}
+                        sx={{ color: GOLD, borderColor: alpha(GOLD, 0.5) }}>
+                        Per-plate Bill
                     </Button>
                 </Stack>
             </Stack>
@@ -427,6 +435,15 @@ export default function EventSubOrderShow() {
                         )}
                     </Stack>
                 </Box>
+            )}
+
+            {orderForBill && (
+                <BillPreviewDialog
+                    open={Boolean(billVariant)}
+                    onClose={() => setBillVariant(null)}
+                    order={orderForBill}
+                    variant={billVariant || 'itemized'}
+                />
             )}
         </Box>
     )
