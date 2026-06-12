@@ -187,7 +187,7 @@ const ItemForm = (props) => {
                                     overflow: 'hidden', border: `1px solid ${border}`,
                                 }}>
                                     <Box component="img"
-                                        src={imgUrl.startsWith('http') ? imgUrl : `/images/${imgUrl}`}
+                                        src={imgUrl.startsWith('http') || imgUrl.startsWith('/') ? imgUrl : `/images/food-item-images/${imgUrl}`}
                                         alt="preview"
                                         sx={{ width: '100%', height: '100%', objectFit: 'cover' }}
                                         onError={e => { e.target.style.display = 'none' }}

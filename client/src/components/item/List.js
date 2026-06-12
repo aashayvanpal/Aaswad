@@ -21,8 +21,8 @@ const ITEM_CATEGORIES = ['all', 'breakfast', 'lunch', 'dinner', 'snacks', 'drink
 
 const itemImageUrl = (imgUrl) => {
     if (!imgUrl || imgUrl === 'default.png') return null
-    if (imgUrl.startsWith('http')) return imgUrl
-    return `/images/${imgUrl}`
+    if (imgUrl.startsWith('http') || imgUrl.startsWith('/')) return imgUrl
+    return `/images/food-item-images/${imgUrl}`
 }
 
 const ItemCard = ({ item, isDark, onDelete, onToggleDisplay, onView }) => {
