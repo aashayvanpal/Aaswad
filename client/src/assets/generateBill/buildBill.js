@@ -385,8 +385,8 @@ export function buildMultiDateBillDoc (order = {}) {
     mobile: c.phoneNumber,
     address: c.homeDelivery ? c.address : null,
     eventName: `Multi-date Order  ·  ${uniqueDates.length} day${uniqueDates.length > 1 ? 's' : ''}`,
-    eventDate: firstDate ? firstDate.toDate() : null,
-    meal: null,
+    eventDate: null,   // no single event date — date range is in the table
+    meal: dateRange || null,
     guests: null,
   })
 
@@ -405,9 +405,7 @@ export function buildMultiDateBillDoc (order = {}) {
     // Main slot row
     const particulars = [
       slot.mealType,
-      slot.time,
-      slot.numberOfPeople ? `${slot.numberOfPeople} guests` : null,
-      slot.notes ? `"${slot.notes}"` : null,
+      slot.numberOfPeople ? `${slot.numberOfPeople} people` : null,
     ].filter(Boolean).join('   ·   ')
 
     body.push([
@@ -457,7 +455,7 @@ export function buildMultiDateBillDoc (order = {}) {
   doc.autoTable({
     head: [['Date', 'Particulars', 'Amount']],
     body,
-    startY: 108,
+    startY: 100,
     margin: { left: M, right: M, top: 30, bottom: 32 },
     theme: 'plain',
     headStyles: {
