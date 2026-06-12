@@ -1,29 +1,31 @@
-"use client"
 import React, { useEffect, useState } from 'react'
+import { useParams, useNavigate } from 'react-router-dom'
+import { Snackbar, Alert, Box, CircularProgress } from '@mui/material'
 import axios from '../../config/axios'
 import ItemForm from './Form.js'
-import NavigationBar from '../NavigationBar'
-import ShowBtn from '../../assets/ShowBtn'
-import { Link, useNavigate, useParams } from 'react-router-dom'
-import { Snackbar, Alert } from '@mui/material'
 import { getIngredients } from './item-helpers/item-functions'
-import '../../css/itemForm.scss'
 
 const EditItem = () => {
     const { id } = useParams()
     const navigate = useNavigate()
-    const [item, setItem] = useState({})
+    const [item, setItem] = useState(null)
     const [ingredients, setIngredients] = useState([])
     const [errorMsg, setErrorMsg] = useState(null)
+    const [loading, setLoading] = useState(true)
 
     useEffect(() => {
-        axios.get(`/items/edit/${id}`)
-            .then(response => setItem(response.data))
-            .catch(err => {
-                console.error('[EditItem] fetch failed:', err)
-                setErrorMsg('Failed to load item.')
-            })
-        getIngredients().then(r => setIngredients([...r]))
+        Promise.all([
+            axios.get(`/items/edit/${id}`),
+            getIngredients()
+        ]).then(([itemRes, ings]) => {
+            setItem(itemRes.data)
+            setIngredients([...ings])
+            setLoading(false)
+        }).catch(err => {
+            console.error('[EditItem] fetch failed:', err)
+            setErrorMsg('Failed to load item.')
+            setLoading(false)
+        })
     }, [id])
 
     const handleItemSubmit = (item) => {
@@ -37,37 +39,27 @@ const EditItem = () => {
             })
             .catch(err => {
                 console.error('[EditItem] update failed:', err)
-                setErrorMsg(err?.response?.data?.message || 'Failed to update item. Please try again.')
+                setErrorMsg(err?.response?.data?.message || 'Failed to update item.')
             })
     }
 
+    if (loading) return <Box sx={{ display: 'flex', justifyContent: 'center', pt: 10 }}><CircularProgress sx={{ color: '#C9A227' }} /></Box>
+
     return (
-        <div>
-            <ShowBtn />
-            <div className="item-page-layout">
-                <NavigationBar />
-                <div className="item-page-content">
-                    <Link to='/items'>Back</Link>
-                    <h1 className="item-form-heading">Edit Item - {item.name}</h1>
-                    {item.name && <ItemForm item={item}
-                        handleItemSubmit={handleItemSubmit}
-                        mainIngredients={ingredients}
-                        ingredients2={ingredients}
-                        setIngredients2={setIngredients}
-                    />}
-                </div>
-            </div>
-            <Snackbar
-                open={Boolean(errorMsg)}
-                autoHideDuration={6000}
-                onClose={() => setErrorMsg(null)}
-                anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
-            >
-                <Alert severity="error" variant="filled" onClose={() => setErrorMsg(null)}>
-                    {errorMsg}
-                </Alert>
+        <>
+            {item && (
+                <ItemForm
+                    item={item}
+                    handleItemSubmit={handleItemSubmit}
+                    mainIngredients={ingredients}
+                    ingredients2={ingredients}
+                    setIngredients2={setIngredients}
+                />
+            )}
+            <Snackbar open={Boolean(errorMsg)} autoHideDuration={6000} onClose={() => setErrorMsg(null)} anchorOrigin={{ vertical: 'top', horizontal: 'center' }}>
+                <Alert severity="error" variant="filled" onClose={() => setErrorMsg(null)}>{errorMsg}</Alert>
             </Snackbar>
-        </div>
+        </>
     )
 }
 

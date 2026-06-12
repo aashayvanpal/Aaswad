@@ -1,171 +1,268 @@
 import React, { useEffect, useState } from 'react'
+import {
+    Box, Typography, TextField, Chip, Stack,
+    Select, MenuItem, InputLabel, FormControl,
+    Switch, FormControlLabel, Divider, Button,
+} from '@mui/material'
+import AddIcon from '@mui/icons-material/Add'
+import { alpha } from '@mui/material/styles'
 import { Link } from 'react-router-dom'
-import '../../css/itemForm.scss'
-
 import AddIngredientModal from '../ingredients/modals/addIngredientsModal'
+import { useAppTheme } from '../../context/ThemeContext'
 
+const GOLD = '#C9A227'
+const KNOWN_CATEGORIES = ['breakfast', 'lunch', 'dinner', 'snacks', 'drinks', 'desserts', 'special']
+
+// Strip 'all' from the category array for editing — re-added on submit.
+const withoutAll = (cat) => (Array.isArray(cat) ? cat.filter(c => c !== 'all') : [])
 
 const ItemForm = (props) => {
-    // Strip 'all' from the category array for display/editing — it's
-    // re-added on submit. Never mutate the prop array (Mongoose freezes it).
-    const categoryWithoutAll = () => {
-        const cat = props.item?.category
-        if (!Array.isArray(cat)) return []
-        return cat.filter(c => c !== 'all')
-    }
+    const { themeMode } = useAppTheme()
+    const isDark = themeMode === 'dark'
 
     const { ingredients2, setIngredients2 } = props
-    const [name, setName] = useState(props.item ? props.item.name : "")
-    const [price, setPrice] = useState(props.item ? props.item.price : "")
-    const [category, setCategory] = useState(props.item ? categoryWithoutAll().join(', ') : "")
-    const [measured, setMeasured] = useState(props.item ? props.item.measured : "")
-    const [imgeURL, setImgeURL] = useState(props.item ? props.item.imgUrl : "default.png")
-    const [description, setDescription] = useState(props.item ? props.item.description : "")
-    // const [display, setDisplay] = useState(props.item ? props.item.display : "")
-    const [ingredients, setIngredients] = useState(props.item ? props.item.ingredients : [])
-    const [selectedValues, setSelectedValues] = useState(ingredients)
 
-    const [recipie, setRecipie] = useState(props.item ? props.item.recipie : "")
+    const [name, setName] = useState(props.item?.name || '')
+    const [price, setPrice] = useState(props.item?.price || '')
+    const [categories, setCategories] = useState(withoutAll(props.item?.category))
+    const [catInput, setCatInput] = useState('')
+    const [measured, setMeasured] = useState(props.item?.measured || '')
+    const [imgUrl, setImgUrl] = useState(props.item?.imgUrl || '')
+    const [description, setDescription] = useState(props.item?.description || '')
+    const [display, setDisplay] = useState(props.item?.display ?? true)
+    const [recipie, setRecipie] = useState(props.item?.recipie || '')
+    const [selectedIngredients, setSelectedIngredients] = useState(props.item?.ingredients || [])
 
-    const handleSubmit = e => {
-        e.preventDefault()
-        console.log("Add item button clicked!")
-
-        // Build category array: always starts with 'all', then user-entered
-        // values (comma-separated string → trimmed array, duplicates removed).
-        const userCats = Array.isArray(category)
-            ? category
-            : category.split(',').map(c => c.trim()).filter(Boolean)
-        const categories = ['all', ...userCats.filter(c => c !== 'all')]
-        const item = {
-            name: name,
-            price: price,
-            category: categories,
-            measured: measured,
-            imgUrl: imgeURL,
-            display: false,
-            ingredients: selectedValues,
-            recipie: recipie,
-            description: description
-        }
-        props.item && (item.id = props.item._id)
-
-        console.log('props :', props)
-
-
-        console.log("item Data: ", item)
-        props.handleItemSubmit(item)
-
-    }
-
-    const append2InputFields = () => {
-        const newIngredient = { name: '', quantity: '' }
-        console.log("new Ingredient", newIngredient)
-        setIngredients2([...ingredients2, newIngredient])
-    }
-
-    const handleDynamicChange = (ingredient, index, key) => {
-        console.log("ingredients2 state", ingredients2)
-        console.log("to change", ingredient, index)
-        let tempIngredients = ingredients2
-        tempIngredients[index][key] = ingredient
-        setIngredients2([...tempIngredients])
-    }
+    const bg = isDark ? '#0f0e0b' : '#FDFAF4'
+    const cardBg = isDark ? '#1a1800' : '#fff'
+    const textPrimary = isDark ? 'rgba(255,255,255,0.88)' : '#1a1400'
+    const textMuted = isDark ? 'rgba(255,255,255,0.45)' : 'rgba(0,0,0,0.45)'
+    const border = isDark ? 'rgba(201,162,39,0.18)' : 'rgba(201,162,39,0.25)'
 
     useEffect(() => {
-        console.log("debug", ingredients2)
-    }, [ingredients2])
-    useEffect(() => {
-        console.log("mainIngredients", props.mainIngredients)
-        setIngredients2(props.mainIngredients)
-
+        if (props.mainIngredients) setIngredients2(props.mainIngredients)
     }, [props.mainIngredients])
-    useEffect(() => {
-        setIngredients(selectedValues)
-    }, [selectedValues])
 
+    useEffect(() => {
+        setSelectedIngredients(selectedIngredients)
+    }, [selectedIngredients])
+
+    const addCategory = (val) => {
+        const v = val.trim().toLowerCase()
+        if (v && !categories.includes(v)) setCategories(prev => [...prev, v])
+        setCatInput('')
+    }
+
+    const removeCategory = (cat) => setCategories(prev => prev.filter(c => c !== cat))
+
+    const handleSubmit = (e) => {
+        e.preventDefault()
+        const item = {
+            name,
+            price: Number(price),
+            category: ['all', ...categories],
+            measured,
+            imgUrl: imgUrl || 'default.png',
+            display,
+            ingredients: selectedIngredients,
+            recipie,
+            description,
+        }
+        if (props.item) item.id = props.item._id
+        props.handleItemSubmit(item)
+    }
+
+    const fieldSx = {
+        '& .MuiOutlinedInput-root': {
+            bgcolor: cardBg, color: textPrimary, borderRadius: 2,
+            '& fieldset': { borderColor: border },
+            '&:hover fieldset': { borderColor: GOLD },
+            '&.Mui-focused fieldset': { borderColor: GOLD },
+        },
+        '& .MuiInputLabel-root': { color: textMuted },
+        '& .MuiInputLabel-root.Mui-focused': { color: GOLD },
+        '& .MuiOutlinedInput-input::placeholder': { color: textMuted, opacity: 1 },
+    }
 
     return (
-        <div className="content-primary">
-            <h2 className="item-form-heading">Add Item details</h2>
+        <Box sx={{ bgcolor: bg, minHeight: '100vh', p: { xs: 1.5, sm: 2, md: 3 } }}>
+            <Box sx={{ maxWidth: 640, mx: 'auto', bgcolor: cardBg, border: `1px solid ${border}`, borderRadius: 3, p: { xs: 2, md: 3 } }}>
+                <Typography sx={{ fontSize: '1.4rem', fontWeight: 800, color: textPrimary, mb: 2.5 }}>
+                    {props.item ? `Edit — ${props.item.name}` : 'Add New Item'}
+                </Typography>
 
-            dynamic category generation and multiple selection option ,CRUD operations for category <br />
-            <form onSubmit={handleSubmit} id='itemForm'>
-                <div className="form-row" id="formGroup">
-                    <label htmlFor="name" className="form-label">Name</label>
-                    <div className="form-col">
-                        <input type="text" name="name" id="name" placeholder="Item name" value={name} onChange={(e) => { setName(e.target.value) }} />
-                    </div>
-                </div>
-                <div className="form-row" id="formGroup">
-                    <label htmlFor="price" className="form-label">Price</label>
-                    <div className="form-col">
-                        <input type="text" name="price" id="price" placeholder="Price" value={price} onChange={(e) => { setPrice(e.target.value) }} />
-                    </div>
-                </div>
-                <div className="form-row" id="formGroup">
-                    <label htmlFor="category" className="form-label">Category</label>
-                    <div className="form-col">
-                        <input type="text" name="category" id="category" placeholder="Category" value={category} onChange={(e) => { setCategory(e.target.value) }} />
-                    </div>
-                </div>
+                <Box component="form" onSubmit={handleSubmit}>
+                    <Stack spacing={2.5}>
+                        {/* Name */}
+                        <TextField label="Item name" value={name} onChange={e => setName(e.target.value)}
+                            required fullWidth sx={fieldSx} />
 
-                <div className="form-row" id="formGroup">
-                    <label htmlFor="measured" className="form-label">Measured In</label>
-                    <div className="form-col">
-                        <select value={measured} onChange={(e) => { setMeasured(e.target.value) }} name="measured" id="measured">
-                            <option value="">--</option>
-                            <option value="pc">pc</option>
-                            <option value="Kg">Kg</option>
-                            <option value="plate">plate</option>
-                        </select>
-                    </div>
-                </div>
+                        {/* Price + Measured */}
+                        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+                            <TextField label="Price (₹)" type="number" value={price}
+                                onChange={e => setPrice(e.target.value)}
+                                required fullWidth sx={fieldSx}
+                                slotProps={{ htmlInput: { min: 0 } }}
+                            />
+                            <FormControl fullWidth sx={fieldSx}>
+                                <InputLabel>Measured in</InputLabel>
+                                <Select value={measured} label="Measured in" onChange={e => setMeasured(e.target.value)}
+                                    sx={{ color: textPrimary, bgcolor: cardBg }}>
+                                    <MenuItem value="">—</MenuItem>
+                                    <MenuItem value="pc">pc</MenuItem>
+                                    <MenuItem value="Kg">Kg</MenuItem>
+                                    <MenuItem value="plate">plate</MenuItem>
+                                    <MenuItem value="litre">litre</MenuItem>
+                                    <MenuItem value="dozen">dozen</MenuItem>
+                                </Select>
+                            </FormControl>
+                        </Stack>
 
-                <div className="form-row" id="formGroup">
-                    <label htmlFor="description" className="form-label">Description</label>
-                    <div className="form-col">
-                        <textarea name="description" id="imgeURL" placeholder="Item description" value={description} onChange={(e) => { setDescription(e.target.value) }} />
-                    </div>
-                </div>
+                        {/* Categories */}
+                        <Box>
+                            <Typography sx={{ fontSize: '0.88rem', color: textMuted, fontWeight: 600, mb: 1 }}>
+                                Categories
+                            </Typography>
+                            {/* Quick-add known categories */}
+                            <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 0.8, mb: 1.2 }}>
+                                {KNOWN_CATEGORIES.map(cat => (
+                                    <Chip key={cat} label={cat} size="small" clickable
+                                        onClick={() => addCategory(cat)}
+                                        sx={{
+                                            textTransform: 'capitalize',
+                                            bgcolor: categories.includes(cat) ? alpha(GOLD, 0.2) : (isDark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.05)'),
+                                            color: categories.includes(cat) ? GOLD : textMuted,
+                                            border: `1px solid ${categories.includes(cat) ? alpha(GOLD, 0.5) : 'transparent'}`,
+                                            fontWeight: categories.includes(cat) ? 700 : 400,
+                                        }}
+                                    />
+                                ))}
+                            </Stack>
+                            {/* Custom category input */}
+                            <Stack direction="row" spacing={1}>
+                                <TextField
+                                    placeholder="Custom category…"
+                                    value={catInput}
+                                    onChange={e => setCatInput(e.target.value)}
+                                    onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addCategory(catInput) } }}
+                                    size="small" sx={{ flex: 1, ...fieldSx }}
+                                />
+                                <Button onClick={() => addCategory(catInput)}
+                                    sx={{ minWidth: 0, px: 1.5, color: GOLD, borderColor: alpha(GOLD, 0.5), '&:hover': { borderColor: GOLD } }}
+                                    variant="outlined">
+                                    <AddIcon sx={{ fontSize: '1.1rem' }} />
+                                </Button>
+                            </Stack>
+                            {/* Selected chips */}
+                            {categories.length > 0 && (
+                                <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 0.8, mt: 1.2 }}>
+                                    {categories.map(cat => (
+                                        <Chip key={cat} label={cat} size="small" onDelete={() => removeCategory(cat)}
+                                            sx={{
+                                                textTransform: 'capitalize',
+                                                bgcolor: alpha(GOLD, 0.15), color: GOLD,
+                                                '& .MuiChip-deleteIcon': { color: GOLD, '&:hover': { color: '#fff' } },
+                                            }}
+                                        />
+                                    ))}
+                                </Stack>
+                            )}
+                        </Box>
 
-                <div className="form-row" id="formGroup">
-                    <label htmlFor="imgURL" className="form-label">Image URL</label>
-                    <div className="form-col">
-                        <textarea name="imgURL" id="imgeURL" placeholder="Image URL" value={imgeURL} onChange={(e) => { setImgeURL(e.target.value) }} />
-                    </div>
-                </div>
+                        {/* Description */}
+                        <TextField label="Description" value={description}
+                            onChange={e => setDescription(e.target.value)}
+                            multiline minRows={2} fullWidth sx={fieldSx} />
 
-                <div className="form-row" id="formGroup">
-                    <label htmlFor="ingredients" className="form-label">Ingredients</label>
-                    <div className="form-col">
-                        {Array.isArray(ingredients) ? <>{
-                            ingredients.map(ingredient => <div key={ingredient.name}>{ingredient.name} {ingredient.quantity}</div>)
-                        }</> : "old ingregients"}
-                        <AddIngredientModal buttonLabel="Add ingredients"
-                            append2InputFields={append2InputFields}
-                            ingredients2={ingredients2}
-                            handleDynamicChange={handleDynamicChange}
-                            setIngredients2={setIngredients2}
-                            selectedValues={ingredients}
-                            setSelectedValues={setSelectedValues}
+                        {/* Image URL + preview */}
+                        <Box>
+                            <TextField label="Image URL" value={imgUrl}
+                                onChange={e => setImgUrl(e.target.value)}
+                                fullWidth sx={fieldSx}
+                                placeholder="https://… or filename.jpg"
+                            />
+                            {imgUrl && imgUrl !== 'default.png' && (
+                                <Box sx={{
+                                    mt: 1.2, width: 80, height: 80, borderRadius: 2,
+                                    overflow: 'hidden', border: `1px solid ${border}`,
+                                }}>
+                                    <Box component="img"
+                                        src={imgUrl.startsWith('http') ? imgUrl : `/images/${imgUrl}`}
+                                        alt="preview"
+                                        sx={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                                        onError={e => { e.target.style.display = 'none' }}
+                                    />
+                                </Box>
+                            )}
+                        </Box>
+
+                        {/* Ingredients */}
+                        <Box>
+                            <Typography sx={{ fontSize: '0.88rem', color: textMuted, fontWeight: 600, mb: 1 }}>
+                                Ingredients
+                            </Typography>
+                            {Array.isArray(selectedIngredients) && selectedIngredients.length > 0 && (
+                                <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 0.8, mb: 1 }}>
+                                    {selectedIngredients.map((ing, i) => (
+                                        <Chip key={i} size="small"
+                                            label={[ing.name, ing.quantity].filter(Boolean).join(' · ')}
+                                            sx={{ bgcolor: isDark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.05)', color: textMuted }}
+                                        />
+                                    ))}
+                                </Stack>
+                            )}
+                            <AddIngredientModal
+                                buttonLabel="Manage ingredients"
+                                append2InputFields={() => setIngredients2([...ingredients2, { name: '', quantity: '' }])}
+                                ingredients2={ingredients2}
+                                handleDynamicChange={(ing, idx, key) => {
+                                    const tmp = [...ingredients2]; tmp[idx][key] = ing; setIngredients2(tmp)
+                                }}
+                                setIngredients2={setIngredients2}
+                                selectedValues={selectedIngredients}
+                                setSelectedValues={setSelectedIngredients}
+                            />
+                        </Box>
+
+                        {/* Recipe */}
+                        <TextField label="Recipe notes" value={recipie}
+                            onChange={e => setRecipie(e.target.value)}
+                            multiline minRows={2} fullWidth sx={fieldSx} />
+
+                        <Divider sx={{ borderColor: border }} />
+
+                        {/* Display toggle */}
+                        <FormControlLabel
+                            control={
+                                <Switch checked={display} onChange={e => setDisplay(e.target.checked)}
+                                    sx={{
+                                        '& .MuiSwitch-switchBase.Mui-checked': { color: GOLD },
+                                        '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': { bgcolor: GOLD },
+                                    }}
+                                />
+                            }
+                            label={<Typography sx={{ color: textPrimary, fontSize: '0.95rem' }}>Show on menu</Typography>}
                         />
-                    </div>
-                </div>
 
-                <div className="form-row" id="formGroup">
-                    <label htmlFor="recipie" className="form-label">Recipie</label>
-                    <div className="form-col form-col--mb">
-                        <textarea name="recipie" id="recipie" placeholder="Recipie" value={recipie} onChange={(e) => { setRecipie(e.target.value) }} />
-                    </div>
-                </div>
-
-                <div className="item-form-actions">
-                    <Link to='/items'><button className="button-color3">Back</button></Link>
-                    <input className="button-color3" type="submit" value="Add Item" />
-                </div>
-            </form>
-        </div >
+                        {/* Actions */}
+                        <Stack direction="row" spacing={1.5}>
+                            <Button component={Link} to="/items" variant="outlined"
+                                sx={{ color: textMuted, borderColor: border, '&:hover': { borderColor: GOLD, color: GOLD } }}>
+                                Cancel
+                            </Button>
+                            <Button type="submit" variant="contained"
+                                sx={{
+                                    flex: 1, bgcolor: GOLD, color: '#1a1400 !important',
+                                    fontWeight: 700, '&:hover': { bgcolor: '#e8c84d', color: '#1a1400 !important' },
+                                }}>
+                                {props.item ? 'Save changes' : 'Add item'}
+                            </Button>
+                        </Stack>
+                    </Stack>
+                </Box>
+            </Box>
+        </Box>
     )
 }
+
 export default ItemForm
