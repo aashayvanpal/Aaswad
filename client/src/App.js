@@ -44,6 +44,7 @@ const ViewCustomer = lazy(() => import('./components/customer/ViewCustomer.js'))
 const Ingredients = lazy(() => import("./components/ingredients"));
 const EventOrders = lazy(() => import("./components/eventOrders/index.js"));
 const EventOrdersList = lazy(() => import("./components/eventOrders/list"));
+const EventSubOrderShow = lazy(() => import("./components/eventOrders/EventSubOrderShow.jsx"));
 const Contacts = lazy(() => import("./components/contacts"));
 const BusinessAnalyzer = lazy(() => import("./components/businessAnalyzer/index.js"));
 const SettingsPage = lazy(() => import("./components/SettingsPage.js"));
@@ -133,7 +134,7 @@ function App() {
 
                     <Route path="/queries" element={<Queries />} />
 
-                    <Route path="/eventOrders/:id/customer" element={<OrderShow type="eventOrder" />} />
+                    <Route path="/eventOrders/:id/orders/:subOrderId" element={<EventSubOrderShow />} />
                     <Route path="/eventOrders/:id" element={<EventOrdersList />} />
                     <Route path="/eventOrders" element={<EventOrders />} />
 

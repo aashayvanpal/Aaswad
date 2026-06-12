@@ -172,6 +172,7 @@ export default function EventOrdersList() {
                                     </Stack>
                                 </Stack>
                                 <Stack direction="row" spacing={0.5}>
+                                    <Tooltip title="View / Edit"><IconButton size="small" component={Link} to={`/eventOrders/${id}/orders/${o._id}`} sx={{ color: textMuted, '&:hover': { color: GOLD } }}><VisibilityIcon sx={{ fontSize: '1.2rem' }} /></IconButton></Tooltip>
                                     <Tooltip title="Download bill"><IconButton size="small" onClick={() => handleBill(o)} sx={{ color: textMuted, '&:hover': { color: GOLD } }}><ReceiptLongIcon sx={{ fontSize: '1.2rem' }} /></IconButton></Tooltip>
                                     <Tooltip title="Remove"><IconButton size="small" onClick={() => handleDeleteSubOrder(String(o._id), o.customer?.fullName)} sx={{ color: textMuted, '&:hover': { color: '#ef5350' } }}><DeleteIcon sx={{ fontSize: '1.2rem' }} /></IconButton></Tooltip>
                                 </Stack>
@@ -226,6 +227,7 @@ export default function EventOrdersList() {
                                             </TableCell>
                                             <TableCell sx={tdCell}>
                                                 <Stack direction="row" spacing={0.5}>
+                                                    <Tooltip title="View / Edit"><IconButton size="small" component={Link} to={`/eventOrders/${id}/orders/${o._id}`} sx={{ color: textMuted, '&:hover': { color: GOLD } }}><VisibilityIcon sx={{ fontSize: '1.2rem' }} /></IconButton></Tooltip>
                                                     <Tooltip title="Download bill"><IconButton size="small" onClick={() => handleBill(o)} sx={{ color: textMuted, '&:hover': { color: GOLD } }}><ReceiptLongIcon sx={{ fontSize: '1.2rem' }} /></IconButton></Tooltip>
                                                     <Tooltip title="Remove sub-order"><IconButton size="small" onClick={() => handleDeleteSubOrder(String(o._id), o.customer?.fullName)} sx={{ color: textMuted, '&:hover': { color: '#ef5350' } }}><DeleteIcon sx={{ fontSize: '1.2rem' }} /></IconButton></Tooltip>
                                                 </Stack>
