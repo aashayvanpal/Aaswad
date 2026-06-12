@@ -21,6 +21,7 @@ import {
     Box, Paper, Table, TableBody, TableCell, TableContainer,
     TableHead, TableRow, Typography, TextField, IconButton,
     Button, Chip, Checkbox, Tooltip, InputAdornment, Stack,
+    Snackbar, Alert,
 } from '@mui/material'
 import { alpha } from '@mui/material/styles'
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider'
@@ -303,9 +304,10 @@ const OrderList = () => {
     const dispatch = useDispatch()
     const navigate = useNavigate()
 
-    const { data: ordersData, isLoading } = useGetOrdersQuery()
+    const { data: ordersData, isLoading, isError, error } = useGetOrdersQuery()
     const [deleteOrder]  = useDeleteOrderMutation()
     const [updateOrder]  = useUpdateOrderMutation()
+    const [errorMsg, setErrorMsg] = useState(null)
     const ordersRef = useRef(ordersData)
     useEffect(() => { ordersRef.current = ordersData }, [ordersData])
 
@@ -348,7 +350,12 @@ const OrderList = () => {
         message: `Delete order for ${name}?`,
         onConfirm: async () => {
             setConfirmState(s => ({ ...s, open: false }))
-            try { await deleteOrder(id).unwrap() } catch (e) { console.error('[OrderList] delete', e) }
+            try {
+                await deleteOrder(id).unwrap()
+            } catch (e) {
+                console.error('[OrderList] delete', e)
+                setErrorMsg(e?.data?.message || 'Failed to delete order.')
+            }
         },
     }), [deleteOrder])
 
@@ -361,8 +368,11 @@ const OrderList = () => {
                 fullName: order.customer.fullName,
                 email: order.customer.email,
                 phonenumber: order.customer.phoneNumber,
-            })
-        } catch (e) { console.error('[OrderList] approve', e) }
+            }).catch((e) => console.error('[OrderList] orderApproved email', e))
+        } catch (e) {
+            console.error('[OrderList] approve', e)
+            setErrorMsg(e?.data?.message || 'Failed to approve order.')
+        }
     }, [updateOrder])
 
     const handleCompleteOrder = useCallback(async (id) => {
@@ -371,7 +381,11 @@ const OrderList = () => {
         try {
             await updateOrder({ id, ...order, status: 'completed' }).unwrap()
             axios.post('/sendEmail/orderCompleted', { email: order.customer.email })
-        } catch (e) { console.error('[OrderList] complete', e) }
+                .catch((e) => console.error('[OrderList] orderCompleted email', e))
+        } catch (e) {
+            console.error('[OrderList] complete', e)
+            setErrorMsg(e?.data?.message || 'Failed to mark order completed.')
+        }
     }, [updateOrder])
 
     const handleEdit = useCallback((item) => {
@@ -405,6 +419,14 @@ const OrderList = () => {
         </Box>
     )
 
+    if (isError) return (
+        <Box sx={{ p: { xs: 1.5, sm: 2, md: 3 }, maxWidth: 1400, mx: 'auto' }}>
+            <Alert severity="error">
+                {error?.data?.message || error?.message || 'Failed to load orders.'}
+            </Alert>
+        </Box>
+    )
+
     // ── theme-aware card backgrounds ────────────────────────────────────────
     const cardBg = isDark ? '#1a1800' : '#fff'
 
@@ -418,6 +440,16 @@ const OrderList = () => {
                 onConfirm={confirmState.onConfirm}
                 onCancel={() => setConfirmState(s => ({ ...s, open: false }))}
             />
+            <Snackbar
+                open={Boolean(errorMsg)}
+                autoHideDuration={6000}
+                onClose={() => setErrorMsg(null)}
+                anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
+            >
+                <Alert severity="error" variant="filled" onClose={() => setErrorMsg(null)}>
+                    {errorMsg}
+                </Alert>
+            </Snackbar>
 
             {/* ── Page header ─────────────────────────────────────────────── */}
             <Box className="order-stat-bar" sx={{ mb: { xs: 2.5, md: 3.5 } }}>

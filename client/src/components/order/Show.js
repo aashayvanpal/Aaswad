@@ -23,7 +23,14 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useDispatch } from 'react-redux'
 import { setEditingOrder } from '../../store/slices/cartSlice'
 import ConfirmDialog from '../ConfirmDialog'
-import { useDeleteOrderMutation } from '../../store/services/ordersApi'
+import { useDeleteOrderMutation, useUpdateOrderMutation } from '../../store/services/ordersApi'
+import { Snackbar, Alert } from '@mui/material'
+
+const errorMessage = (err) =>
+    err?.data?.message ||
+    err?.response?.data?.message ||
+    err?.message ||
+    'Something went wrong. Please try again.'
 import '../../css/myOrdersShow.scss'
 import TransportForm from './TransportForm.js'
 import MiscForm from './MiscForm.js'
@@ -103,6 +110,23 @@ const ItemShow = ({ type }) => {
     const dispatch = useDispatch()
     const navigate = useNavigate()
     const [deleteOrder] = useDeleteOrderMutation()
+    const [updateOrder] = useUpdateOrderMutation()
+    const [errorMsg, setErrorMsg] = useState(null)
+
+    // Single patch helper for sub-edits (transport, advance, misc, status, etc).
+    // Persists via RTK so cache invalidates everywhere; refreshes local `order`
+    // state with the response so derived totals (order.amount.*) stay accurate.
+    const patchOrder = async (patch, ctx) => {
+        try {
+            const updated = await updateOrder({ id, ...patch }).unwrap()
+            setOrder(updated)
+            return updated
+        } catch (err) {
+            console.error(`[Show:${ctx}]`, err)
+            setErrorMsg(errorMessage(err))
+            throw err
+        }
+    }
 
     const singleOrderView = () => {
         console.log('Order Show component mounted !')
@@ -277,16 +301,11 @@ const ItemShow = ({ type }) => {
         setShowAdvancePaymentForm(false)
     }
 
-    const createAdvancePayment = (amount) => {
-        console.log(`[AdvancePayment] saving | orderId: ${id} | amount: ₹${amount}`)
-        axios.put(`/orders/${id}`, { AdvanceAmount: amount }, {
-            headers: { 'x-auth': localStorage.getItem('token') }
-        })
-            .then(() => {
-                console.log(`[AdvancePayment] saved successfully | amount: ₹${amount}`)
-                setAdvanceAmount(amount)
-            })
-            .catch(err => console.error('[AdvancePayment] save failed:', err))
+    const createAdvancePayment = async (amount) => {
+        try {
+            await patchOrder({ AdvanceAmount: amount }, 'AdvancePayment')
+            setAdvanceAmount(amount)
+        } catch { /* error already surfaced */ }
     }
 
     const ShowAdvancePaymentTable = (amount) => {
@@ -299,17 +318,12 @@ const ItemShow = ({ type }) => {
         }
     }
 
-    const updateTransport = (medium, rate) => {
-        console.log(`[Transport] saving | orderId: ${id} | medium: ${medium} | rate: ₹${rate}`)
-        axios.put(`/orders/${id}`, { transport: { medium, rate } }, {
-            headers: { 'x-auth': localStorage.getItem('token') }
-        })
-            .then(() => {
-                console.log(`[Transport] saved successfully | medium: ${medium} | rate: ₹${rate}`)
-                setMedium(medium)
-                setRate(rate)
-            })
-            .catch(err => console.error('[Transport] save failed:', err))
+    const updateTransport = async (medium, rate) => {
+        try {
+            await patchOrder({ transport: { medium, rate } }, 'Transport')
+            setMedium(medium)
+            setRate(rate)
+        } catch { /* error already surfaced */ }
     }
 
     const ShowTransportTable = (medium, rate) => {
@@ -331,15 +345,9 @@ const ItemShow = ({ type }) => {
             setMedium('')
             setRate('')
         } else {
-            axios.put(`/orders/${id}`, { transport: {} }, {
-                headers: { 'x-auth': localStorage.getItem('token') }
-            })
-                .then(() => {
-                    console.log('[Transport] deleted successfully')
-                    setMedium('')
-                    setRate('')
-                })
-                .catch(err => console.error('[Transport] delete failed:', err))
+            patchOrder({ transport: { medium: '', rate: 0 } }, 'Transport.delete')
+                .then(() => { setMedium(''); setRate('') })
+                .catch(() => {})
         }
     }
 
@@ -349,14 +357,9 @@ const ItemShow = ({ type }) => {
             deleteFieldFromEventOrder(id, 'AdvanceAmount')
             setAdvanceAmount(null)
         } else {
-            axios.put(`/orders/${id}`, { AdvanceAmount: null }, {
-                headers: { 'x-auth': localStorage.getItem('token') }
-            })
-                .then(() => {
-                    console.log('[AdvancePayment] deleted successfully')
-                    setAdvanceAmount(null)
-                })
-                .catch(err => console.error('[AdvancePayment] delete failed:', err))
+            patchOrder({ AdvanceAmount: 0 }, 'AdvancePayment.delete')
+                .then(() => setAdvanceAmount(null))
+                .catch(() => {})
         }
     }
 
@@ -377,40 +380,24 @@ const ItemShow = ({ type }) => {
     }
 
     const generateMiscItems = () => {
-        alert('clicked on misc')
         setShowMiscForm(!showMiscForm)
         setShowMiscTable(false)
     }
 
     const handleMiscSubmit = (e) => {
-        alert('inside handleform')
-
         e.preventDefault()
-
         console.log("final to be submitted", miscItems)
         const isValid = true
         if (isValid) {
             console.log("Order id :", id)
 
 
-            axios.put(`/orders/${id}`, { "misc": miscItems }, {
-                headers: {
-                    'x-auth': localStorage.getItem('token')
-                }
-            })
-                .then(response => {
-                    const item = response.data
-
-                    console.log('Edited order :', item)
+            patchOrder({ misc: miscItems }, 'Misc')
+                .then(() => {
                     setShowMiscForm(false)
                     setShowMiscTable(true)
-
                 })
-                .catch(err => {
-                    console.log(err)
-                })
-
-
+                .catch(() => {})
         }
     }
 
@@ -420,18 +407,9 @@ const ItemShow = ({ type }) => {
     }
 
     const deleteMiscTable = () => {
-        axios.put(`/orders/deleteKey/${id}`, { "key": "misc" }, {
-            headers: {
-                'x-auth': localStorage.getItem('token')
-            }
-        })
-            .then(response => {
-                setShowMiscTable(false)
-            })
-            .catch(err => {
-                console.log("error in Misc deletion:", err)
-            })
-
+        patchOrder({ misc: [] }, 'Misc.delete')
+            .then(() => setShowMiscTable(false))
+            .catch(() => {})
     }
 
     const openEditMode = () => {
@@ -465,7 +443,7 @@ const ItemShow = ({ type }) => {
 
         console.log(`[EditDetails] saving | eventDate: ${savedEventDate} | eventTime: ${savedEventTime}`)
 
-        axios.put(`/orders/${id}`, {
+        patchOrder({
             customer: {
                 fullName: editFields.fullName,
                 phoneNumber: editFields.phoneNumber,
@@ -481,9 +459,7 @@ const ItemShow = ({ type }) => {
                 customerId: customer_id,
             },
             status: editFields.status,
-        }, {
-            headers: { 'x-auth': localStorage.getItem('token') }
-        })
+        }, 'EditDetails')
             .then(() => {
                 setFullName(editFields.fullName)
                 setPhoneNumber(editFields.phoneNumber)
@@ -498,9 +474,8 @@ const ItemShow = ({ type }) => {
                 setQueries(editFields.queries)
                 setStatus(editFields.status)
                 setEditMode(false)
-                console.log('[EditDetails] saved successfully')
             })
-            .catch(err => console.error('[EditDetails] save failed:', err))
+            .catch(() => {})
     }
 
     const handleDeleteOrder = () => {
@@ -1021,7 +996,6 @@ const ItemShow = ({ type }) => {
                         )}
                         {medium && advanceAmount && (
                             <button className="mos__action-btn mos__action-btn--secondary" onClick={() => {
-                                alert("miscItems " + JSON.stringify(miscItems))
                                 downloadType3Bill({
                                     name: fullName,
                                     date: eventDateNew,
@@ -1070,6 +1044,16 @@ const ItemShow = ({ type }) => {
                 onConfirm={confirmState.onConfirm}
                 onCancel={() => setConfirmState(s => ({ ...s, open: false }))}
             />
+            <Snackbar
+                open={Boolean(errorMsg)}
+                autoHideDuration={6000}
+                onClose={() => setErrorMsg(null)}
+                anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
+            >
+                <Alert severity="error" variant="filled" onClose={() => setErrorMsg(null)}>
+                    {errorMsg}
+                </Alert>
+            </Snackbar>
         </div>
     )
 }
