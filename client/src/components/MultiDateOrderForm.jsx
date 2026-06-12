@@ -19,6 +19,8 @@ import {
     AccordionDetails, Divider, Select, MenuItem, FormControl,
     InputLabel, Paper, List, ListItem, ListItemButton,
     ListItemText, Snackbar, Alert, CircularProgress,
+    Table, TableHead, TableBody, TableRow, TableCell,
+    TableContainer,
 } from '@mui/material'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import AddIcon from '@mui/icons-material/Add'
@@ -109,12 +111,13 @@ const ItemSearch = ({ onAdd, isDark, items, border, textMuted, cardBg, textPrima
 }
 
 const SlotCard = ({ slot, onUpdate, onRemove, allItems, isDark, border, textPrimary, textMuted, cardBg }) => {
-    const slotTotal = useMemo(() => {
-        const subtotal = slot.items.reduce((s, i) => s + (Number(i.price) || 0) * (Number(i.quantity) || 1), 0)
-        const transport = Number(slot.transport?.rate) || 0
-        const misc = slot.misc.reduce((s, m) => s + (Number(m.rate) || 0), 0)
-        return subtotal + transport + misc - (Number(slot.AdvanceAmount) || 0)
-    }, [slot])
+    const [bulkQty, setBulkQty] = useState('')
+
+    const subtotal = slot.items.reduce((s, i) => s + (Number(i.price) || 0) * (Number(i.quantity) || 1), 0)
+    const transportAmt = Number(slot.transport?.rate) || 0
+    const miscAmt = slot.misc.reduce((s, m) => s + (Number(m.rate) || 0), 0)
+    const advanceAmt = Number(slot.AdvanceAmount) || 0
+    const slotTotal = subtotal + transportAmt + miscAmt - advanceAmt
 
     const set = (key, val) => onUpdate({ ...slot, [key]: val })
     const setTransport = (k, v) => onUpdate({ ...slot, transport: { ...slot.transport, [k]: v } })
@@ -128,7 +131,11 @@ const SlotCard = ({ slot, onUpdate, onRemove, allItems, isDark, border, textPrim
         }
     }
     const removeItem = (itemId) => onUpdate({ ...slot, items: slot.items.filter(i => i.itemId !== itemId) })
-    const updateItemQty = (itemId, qty) => onUpdate({ ...slot, items: slot.items.map(i => i.itemId === itemId ? { ...i, quantity: Number(qty) } : i) })
+    const updateItemQty = (itemId, qty) => onUpdate({ ...slot, items: slot.items.map(i => i.itemId === itemId ? { ...i, quantity: Number(qty) || 1 } : i) })
+    const applyBulkQty = (val) => {
+        const q = Number(val)
+        if (q > 0) onUpdate({ ...slot, items: slot.items.map(i => ({ ...i, quantity: q })) })
+    }
 
     const addMisc = () => onUpdate({ ...slot, misc: [...slot.misc, { particular: '', rate: '' }] })
     const updateMisc = (idx, k, v) => onUpdate({ ...slot, misc: slot.misc.map((m, i) => i === idx ? { ...m, [k]: v } : m) })
@@ -145,112 +152,217 @@ const SlotCard = ({ slot, onUpdate, onRemove, allItems, isDark, border, textPrim
         '& .MuiInputLabel-root.Mui-focused': { color: GOLD },
     }
 
+    const tdSx = { borderColor: border, py: 1, px: 1.5 }
+
     return (
-        <Box sx={{ border: `1px solid ${border}`, borderRadius: 2, p: 2, mb: 1.5 }}>
-            {/* Slot header */}
-            <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 1.5 }}>
-                <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
-                    <Chip label={slot.mealType} sx={{ bgcolor: alpha(GOLD, 0.15), color: GOLD, fontWeight: 700 }} />
-                    <TextField size="small" type="time" value={slot.time}
-                        onChange={e => set('time', e.target.value)}
-                        sx={{ width: 120, ...inputSx }}
-                    />
-                    <TextField size="small" placeholder="Guests" type="number" value={slot.numberOfPeople}
-                        onChange={e => set('numberOfPeople', e.target.value)}
-                        sx={{ width: 90, ...inputSx }}
-                        slotProps={{ htmlInput: { min: 1 } }}
-                    />
+        <Box sx={{ border: `1px solid ${border}`, borderRadius: 2.5, mb: 1.5, overflow: 'hidden' }}>
+            {/* Slot header bar */}
+            <Stack direction="row" sx={{
+                alignItems: 'center', justifyContent: 'space-between',
+                px: 2, py: 1.2,
+                bgcolor: isDark ? 'rgba(201,162,39,0.08)' : 'rgba(201,162,39,0.06)',
+                borderBottom: `1px solid ${border}`,
+                flexWrap: 'wrap', gap: 1,
+            }}>
+                <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
+                    <Chip label={slot.mealType} sx={{ bgcolor: alpha(GOLD, 0.18), color: GOLD, fontWeight: 800, fontSize: '0.85rem' }} />
+                    <Stack direction="row" sx={{ alignItems: 'center', gap: 0.8 }}>
+                        <Typography sx={{ fontSize: '0.8rem', color: textMuted, whiteSpace: 'nowrap' }}>Time</Typography>
+                        <TextField size="small" type="time" value={slot.time}
+                            onChange={e => set('time', e.target.value)}
+                            sx={{ width: 118, ...inputSx }}
+                        />
+                    </Stack>
+                    <Stack direction="row" sx={{ alignItems: 'center', gap: 0.8 }}>
+                        <Typography sx={{ fontSize: '0.8rem', color: textMuted, whiteSpace: 'nowrap' }}>Guests</Typography>
+                        <TextField size="small" type="number" value={slot.numberOfPeople}
+                            onChange={e => set('numberOfPeople', e.target.value)}
+                            placeholder="0"
+                            sx={{ width: 80, ...inputSx }}
+                            slotProps={{ htmlInput: { min: 1 } }}
+                        />
+                    </Stack>
                 </Stack>
                 <IconButton size="small" onClick={onRemove} sx={{ color: textMuted, '&:hover': { color: '#ef5350' } }}>
-                    <DeleteIcon sx={{ fontSize: '1rem' }} />
+                    <DeleteIcon sx={{ fontSize: '1.1rem' }} />
                 </IconButton>
             </Stack>
 
-            {/* Items */}
-            <Box sx={{ mb: 1.5 }}>
-                <Typography sx={{ fontSize: '0.78rem', color: textMuted, fontWeight: 600, mb: 1 }}>Items</Typography>
-                {slot.items.map(item => (
-                    <Stack key={item.itemId} direction="row" sx={{ alignItems: 'center', gap: 1, mb: 0.8 }}>
-                        <Typography sx={{ flex: 1, fontSize: '0.88rem', color: textPrimary }}>{item.name}</Typography>
-                        <Typography sx={{ fontSize: '0.78rem', color: textMuted, width: 70 }}>₹{item.price}/{item.measured}</Typography>
-                        <TextField size="small" type="number" value={item.quantity}
-                            onChange={e => updateItemQty(item.itemId, e.target.value)}
-                            sx={{ width: 65, ...inputSx }}
-                            slotProps={{ htmlInput: { min: 1 } }}
+            {/* Items table — same pattern as AdminCart */}
+            <Box sx={{ p: 2 }}>
+                <TableContainer sx={{ mb: 1.5 }}>
+                    <Table size="small">
+                        <TableHead>
+                            <TableRow sx={{ bgcolor: isDark ? 'rgba(201,162,39,0.1)' : 'rgba(201,162,39,0.08)' }}>
+                                <TableCell sx={{ ...tdSx, fontWeight: 700, color: textPrimary, width: 32 }}>#</TableCell>
+                                <TableCell sx={{ ...tdSx, fontWeight: 700, color: textPrimary }}>Item</TableCell>
+                                <TableCell sx={{ ...tdSx, fontWeight: 700, color: textPrimary, textAlign: 'center', width: 90 }}>Rate</TableCell>
+                                <TableCell sx={{ ...tdSx, fontWeight: 700, color: textPrimary, textAlign: 'center', width: 110 }}>
+                                    <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'center', gap: 0.8 }}>
+                                        <span>Qty</span>
+                                        <TextField
+                                            size="small" type="number" placeholder="all"
+                                            value={bulkQty}
+                                            onChange={e => { setBulkQty(e.target.value); applyBulkQty(e.target.value) }}
+                                            sx={{
+                                                width: 52,
+                                                '& .MuiOutlinedInput-root': {
+                                                    bgcolor: cardBg, color: textPrimary, fontSize: '0.78rem',
+                                                    '& fieldset': { borderColor: border },
+                                                    '&:hover fieldset': { borderColor: GOLD },
+                                                },
+                                                '& .MuiOutlinedInput-input': { py: 0.4, px: 0.8, textAlign: 'center' },
+                                            }}
+                                            slotProps={{ htmlInput: { min: 1 } }}
+                                        />
+                                    </Stack>
+                                </TableCell>
+                                <TableCell sx={{ ...tdSx, fontWeight: 700, color: textPrimary, textAlign: 'right', width: 90 }}>Amount</TableCell>
+                                <TableCell sx={{ ...tdSx, width: 36 }} />
+                            </TableRow>
+                        </TableHead>
+                        <TableBody>
+                            {slot.items.map((item, i) => (
+                                <TableRow key={item.itemId} sx={{ '&:hover': { bgcolor: isDark ? 'rgba(255,255,255,0.02)' : 'rgba(0,0,0,0.015)' } }}>
+                                    <TableCell sx={{ ...tdSx, color: textMuted, fontSize: '0.82rem' }}>{i + 1}</TableCell>
+                                    <TableCell sx={{ ...tdSx, color: textPrimary, fontSize: '0.9rem', fontWeight: 500 }}>
+                                        {item.name}
+                                        {item.measured && <Typography component="span" sx={{ fontSize: '0.72rem', color: textMuted, ml: 0.5 }}>/{item.measured}</Typography>}
+                                    </TableCell>
+                                    <TableCell sx={{ ...tdSx, textAlign: 'center', color: textMuted, fontSize: '0.85rem' }}>₹{item.price}</TableCell>
+                                    <TableCell sx={{ ...tdSx, textAlign: 'center' }}>
+                                        <TextField
+                                            size="small" type="number"
+                                            value={item.quantity}
+                                            onChange={e => { updateItemQty(item.itemId, e.target.value); setBulkQty('') }}
+                                            sx={{
+                                                width: 66,
+                                                '& .MuiOutlinedInput-root': {
+                                                    bgcolor: cardBg, color: textPrimary,
+                                                    '& fieldset': { borderColor: border },
+                                                    '&:hover fieldset': { borderColor: GOLD },
+                                                    '&.Mui-focused fieldset': { borderColor: GOLD },
+                                                },
+                                                '& .MuiOutlinedInput-input': { py: 0.5, px: 1, textAlign: 'center' },
+                                            }}
+                                            slotProps={{ htmlInput: { min: 1 } }}
+                                        />
+                                    </TableCell>
+                                    <TableCell sx={{ ...tdSx, textAlign: 'right', color: GOLD, fontWeight: 700, fontSize: '0.9rem' }}>
+                                        ₹{((Number(item.price) || 0) * (Number(item.quantity) || 1)).toLocaleString('en-IN')}
+                                    </TableCell>
+                                    <TableCell sx={{ ...tdSx, textAlign: 'center', px: 0.5 }}>
+                                        <IconButton size="small" onClick={() => removeItem(item.itemId)}
+                                            sx={{ color: textMuted, '&:hover': { color: '#ef5350' } }}>
+                                            <DeleteIcon sx={{ fontSize: '0.9rem' }} />
+                                        </IconButton>
+                                    </TableCell>
+                                </TableRow>
+                            ))}
+                            {slot.items.length === 0 && (
+                                <TableRow>
+                                    <TableCell colSpan={6} sx={{ textAlign: 'center', color: textMuted, py: 2, borderColor: border, fontSize: '0.85rem' }}>
+                                        No items yet — search below to add
+                                    </TableCell>
+                                </TableRow>
+                            )}
+                        </TableBody>
+                    </Table>
+                </TableContainer>
+
+                {/* Item search */}
+                <ItemSearch onAdd={addItem} isDark={isDark} items={allItems} border={border} textMuted={textMuted} cardBg={cardBg} textPrimary={textPrimary} />
+
+                <Divider sx={{ borderColor: border, my: 2 }} />
+
+                {/* Transport + Advance + Misc */}
+                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ mb: 1.5, flexWrap: 'wrap', gap: 1 }}>
+                    <FormControl size="small" sx={{ width: 150, ...inputSx }}>
+                        <InputLabel>Transport</InputLabel>
+                        <Select value={slot.transport.medium || ''} label="Transport"
+                            onChange={e => setTransport('medium', e.target.value)}
+                            sx={{ color: textPrimary, bgcolor: cardBg }}>
+                            <MenuItem value="">None</MenuItem>
+                            <MenuItem value="Bike">Bike</MenuItem>
+                            <MenuItem value="Auto">Auto</MenuItem>
+                            <MenuItem value="Tempo">Tempo</MenuItem>
+                            <MenuItem value="Porter">Porter</MenuItem>
+                            <MenuItem value="Other">Other</MenuItem>
+                        </Select>
+                    </FormControl>
+                    {slot.transport.medium && (
+                        <TextField size="small" label="Transport rate (₹)" type="number" value={slot.transport.rate}
+                            onChange={e => setTransport('rate', e.target.value)}
+                            sx={{ width: 160, ...inputSx }}
                         />
-                        <Typography sx={{ fontSize: '0.88rem', color: GOLD, fontWeight: 700, width: 80, textAlign: 'right' }}>
-                            ₹{(Number(item.price) * Number(item.quantity)).toLocaleString('en-IN')}
-                        </Typography>
-                        <IconButton size="small" onClick={() => removeItem(item.itemId)} sx={{ color: textMuted, '&:hover': { color: '#ef5350' } }}>
+                    )}
+                    <TextField size="small" label="Advance paid (₹)" type="number" value={slot.AdvanceAmount}
+                        onChange={e => set('AdvanceAmount', e.target.value)}
+                        sx={{ width: 160, ...inputSx }}
+                    />
+                </Stack>
+
+                {slot.misc.map((m, idx) => (
+                    <Stack key={idx} direction="row" spacing={1} sx={{ mb: 0.8, alignItems: 'center' }}>
+                        <TextField size="small" placeholder="Particular" value={m.particular}
+                            onChange={e => updateMisc(idx, 'particular', e.target.value)}
+                            sx={{ flex: 1, ...inputSx }}
+                        />
+                        <TextField size="small" placeholder="₹" type="number" value={m.rate}
+                            onChange={e => updateMisc(idx, 'rate', e.target.value)}
+                            sx={{ width: 100, ...inputSx }}
+                        />
+                        <IconButton size="small" onClick={() => removeMisc(idx)} sx={{ color: textMuted, '&:hover': { color: '#ef5350' } }}>
                             <DeleteIcon sx={{ fontSize: '0.9rem' }} />
                         </IconButton>
                     </Stack>
                 ))}
-                <ItemSearch onAdd={addItem} isDark={isDark} items={allItems} border={border} textMuted={textMuted} cardBg={cardBg} textPrimary={textPrimary} />
-            </Box>
+                <Button size="small" startIcon={<AddIcon />} onClick={addMisc}
+                    sx={{ color: textMuted, fontSize: '0.78rem', mb: 1.5 }}>
+                    Add misc charge
+                </Button>
 
-            <Divider sx={{ borderColor: border, my: 1 }} />
-
-            {/* Transport */}
-            <Stack direction="row" spacing={1.5} sx={{ mb: 1, flexWrap: 'wrap', gap: 1 }}>
-                <FormControl size="small" sx={{ width: 140, ...inputSx }}>
-                    <InputLabel>Transport</InputLabel>
-                    <Select value={slot.transport.medium || ''} label="Transport"
-                        onChange={e => setTransport('medium', e.target.value)}
-                        sx={{ color: textPrimary, bgcolor: cardBg }}>
-                        <MenuItem value="">None</MenuItem>
-                        <MenuItem value="Bike">Bike</MenuItem>
-                        <MenuItem value="Auto">Auto</MenuItem>
-                        <MenuItem value="Tempo">Tempo</MenuItem>
-                        <MenuItem value="Porter">Porter</MenuItem>
-                        <MenuItem value="Other">Other</MenuItem>
-                    </Select>
-                </FormControl>
-                {slot.transport.medium && (
-                    <TextField size="small" label="Rate (₹)" type="number" value={slot.transport.rate}
-                        onChange={e => setTransport('rate', e.target.value)}
-                        sx={{ width: 110, ...inputSx }}
-                    />
-                )}
-                <TextField size="small" label="Advance (₹)" type="number" value={slot.AdvanceAmount}
-                    onChange={e => set('AdvanceAmount', e.target.value)}
-                    sx={{ width: 120, ...inputSx }}
+                <TextField size="small" fullWidth placeholder="Notes for this slot…" value={slot.notes}
+                    onChange={e => set('notes', e.target.value)}
+                    sx={{ mb: 1.5, ...inputSx }}
                 />
-            </Stack>
 
-            {/* Misc */}
-            {slot.misc.map((m, idx) => (
-                <Stack key={idx} direction="row" spacing={1} sx={{ mb: 0.8, alignItems: 'center' }}>
-                    <TextField size="small" placeholder="Particular" value={m.particular}
-                        onChange={e => updateMisc(idx, 'particular', e.target.value)}
-                        sx={{ flex: 1, ...inputSx }}
-                    />
-                    <TextField size="small" placeholder="₹" type="number" value={m.rate}
-                        onChange={e => updateMisc(idx, 'rate', e.target.value)}
-                        sx={{ width: 90, ...inputSx }}
-                    />
-                    <IconButton size="small" onClick={() => removeMisc(idx)} sx={{ color: textMuted }}>
-                        <DeleteIcon sx={{ fontSize: '0.9rem' }} />
-                    </IconButton>
-                </Stack>
-            ))}
-            <Button size="small" startIcon={<AddIcon />} onClick={addMisc}
-                sx={{ color: textMuted, fontSize: '0.78rem', mb: 1 }}>
-                Add misc charge
-            </Button>
-
-            {/* Notes */}
-            <TextField size="small" fullWidth placeholder="Notes (optional)" value={slot.notes}
-                onChange={e => set('notes', e.target.value)}
-                sx={{ mb: 1.5, ...inputSx }}
-            />
-
-            {/* Slot total */}
-            <Box sx={{ textAlign: 'right' }}>
-                <Typography sx={{ fontSize: '0.88rem', color: textMuted, display: 'inline' }}>Slot total: </Typography>
-                <Typography sx={{ fontSize: '1rem', color: GOLD, fontWeight: 800, display: 'inline' }}>
-                    ₹{slotTotal.toLocaleString('en-IN')}
-                </Typography>
+                {/* Slot summary */}
+                <Box sx={{
+                    display: 'flex', justifyContent: 'flex-end',
+                    bgcolor: isDark ? 'rgba(201,162,39,0.06)' : 'rgba(201,162,39,0.05)',
+                    borderRadius: 2, px: 2, py: 1,
+                }}>
+                    <Stack spacing={0.4} sx={{ minWidth: 200 }}>
+                        <Stack direction="row" sx={{ justifyContent: 'space-between' }}>
+                            <Typography sx={{ fontSize: '0.82rem', color: textMuted }}>Items</Typography>
+                            <Typography sx={{ fontSize: '0.82rem', color: textPrimary }}>₹{subtotal.toLocaleString('en-IN')}</Typography>
+                        </Stack>
+                        {transportAmt > 0 && (
+                            <Stack direction="row" sx={{ justifyContent: 'space-between' }}>
+                                <Typography sx={{ fontSize: '0.82rem', color: textMuted }}>Transport ({slot.transport.medium})</Typography>
+                                <Typography sx={{ fontSize: '0.82rem', color: textPrimary }}>₹{transportAmt.toLocaleString('en-IN')}</Typography>
+                            </Stack>
+                        )}
+                        {miscAmt > 0 && (
+                            <Stack direction="row" sx={{ justifyContent: 'space-between' }}>
+                                <Typography sx={{ fontSize: '0.82rem', color: textMuted }}>Misc</Typography>
+                                <Typography sx={{ fontSize: '0.82rem', color: textPrimary }}>₹{miscAmt.toLocaleString('en-IN')}</Typography>
+                            </Stack>
+                        )}
+                        {advanceAmt > 0 && (
+                            <Stack direction="row" sx={{ justifyContent: 'space-between' }}>
+                                <Typography sx={{ fontSize: '0.82rem', color: '#ef9a9a' }}>Advance paid</Typography>
+                                <Typography sx={{ fontSize: '0.82rem', color: '#ef9a9a' }}>−₹{advanceAmt.toLocaleString('en-IN')}</Typography>
+                            </Stack>
+                        )}
+                        <Divider sx={{ borderColor: border }} />
+                        <Stack direction="row" sx={{ justifyContent: 'space-between' }}>
+                            <Typography sx={{ fontSize: '0.95rem', fontWeight: 700, color: textPrimary }}>Slot total</Typography>
+                            <Typography sx={{ fontSize: '0.95rem', fontWeight: 800, color: GOLD }}>₹{slotTotal.toLocaleString('en-IN')}</Typography>
+                        </Stack>
+                    </Stack>
+                </Box>
             </Box>
         </Box>
     )
