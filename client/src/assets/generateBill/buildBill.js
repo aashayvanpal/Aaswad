@@ -390,85 +390,88 @@ export function buildMultiDateBillDoc (order = {}) {
     guests: null,
   })
 
-  // Build one flat autoTable. Each slot is a section:
-  //   - Date + meal header row (gold tint, bold)
-  //   - One row per item (indented name)
-  //   - Slot total row (right-aligned, condensed)
-  //   - Transport / misc / advance rows where present
+  // One table row per slot — no item listing, just meal category + amount.
+  // Transport / misc / advance each get their own indented row below the slot.
+  // Columns: Date | Particulars (meal · time · guests · notes) | Amount
 
   const body = []
-  const styles = []   // per-row style overrides via didParseCell
 
   sortedSlots.forEach((slot, si) => {
-    const items = Array.isArray(slot.items) ? slot.items : []
     const sa = slot.amount || {}
-    const slotSubtotal = items.reduce((s, i) => s + (Number(i.price) || 0) * (Number(i.quantity) || 1), 0)
+    const slotTotal = sa.total || 0
     const ed = parseEventDate(slot.date)
-    const dateStr = ed ? ed.format('ddd DD MMM YYYY') : slot.date
+    const dateStr = ed ? ed.format('ddd, DD MMM YYYY') : (slot.date || '—')
 
-    // Section header: date · meal · time · guests
-    const headerParts = [
-      dateStr,
+    // Main slot row
+    const particulars = [
       slot.mealType,
       slot.time,
       slot.numberOfPeople ? `${slot.numberOfPeople} guests` : null,
       slot.notes ? `"${slot.notes}"` : null,
-    ].filter(Boolean)
+    ].filter(Boolean).join('   ·   ')
 
-    body.push([{ content: headerParts.join('   ·   '), colSpan: 4, styles: { fillColor: CREAM_DK, textColor: DARK, fontStyle: 'bold', fontSize: 9.5 } }, { content: rupee(sa.total || slotSubtotal), styles: { fillColor: CREAM_DK, textColor: GOLD, fontStyle: 'bold', fontSize: 9.5, halign: 'right' } }])
+    body.push([
+      { content: dateStr, styles: { fontStyle: 'bold', textColor: DARK } },
+      { content: particulars, styles: { fontStyle: 'bold', textColor: DARK } },
+      { content: rupee(slotTotal), styles: { halign: 'right', fontStyle: 'bold', textColor: GOLD } },
+    ])
 
-    // Items
-    items.forEach((it, ii) => {
+    // Transport
+    if (sa.transport > 0) {
       body.push([
-        { content: ii + 1, styles: { halign: 'center', textColor: MUTE } },
-        it.name || '',
-        `${it.quantity || 0}${it.measured ? ' ' + it.measured : ''}`,
-        { content: rupee(it.price), styles: { halign: 'right', textColor: MUTE } },
-        { content: rupee((Number(it.price) || 0) * (Number(it.quantity) || 1)), styles: { halign: 'right', fontStyle: 'bold' } },
+        { content: '', styles: { cellPadding: { top: 1, bottom: 1 } } },
+        { content: `  Transport  (${slot.transport?.medium || ''})`, styles: { textColor: MUTE, fontSize: 8.5, cellPadding: { top: 1, bottom: 1 } } },
+        { content: rupee(sa.transport), styles: { halign: 'right', textColor: INK, fontSize: 8.5, cellPadding: { top: 1, bottom: 1 } } },
       ])
+    }
+
+    // Misc items individually
+    const miscArr = Array.isArray(slot.misc) ? slot.misc : []
+    miscArr.forEach(m => {
+      if (Number(m.rate) > 0) {
+        body.push([
+          { content: '', styles: { cellPadding: { top: 1, bottom: 1 } } },
+          { content: `  ${m.particular || 'Misc'}`, styles: { textColor: MUTE, fontSize: 8.5, cellPadding: { top: 1, bottom: 1 } } },
+          { content: rupee(m.rate), styles: { halign: 'right', textColor: INK, fontSize: 8.5, cellPadding: { top: 1, bottom: 1 } } },
+        ])
+      }
     })
 
-    if (items.length === 0) {
-      body.push([{ content: '—  No items recorded', colSpan: 5, styles: { textColor: MUTE, fontStyle: 'italic' } }])
-    }
-
-    // Extras: transport, misc, advance
-    if (sa.transport > 0) {
-      body.push([{ content: `   Transport (${slot.transport?.medium || ''})`, colSpan: 4, styles: { textColor: MUTE, fontSize: 8.5 } }, { content: rupee(sa.transport), styles: { halign: 'right', textColor: INK, fontSize: 8.5 } }])
-    }
-    if (sa.misc > 0) {
-      body.push([{ content: '   Misc charges', colSpan: 4, styles: { textColor: MUTE, fontSize: 8.5 } }, { content: rupee(sa.misc), styles: { halign: 'right', textColor: INK, fontSize: 8.5 } }])
-    }
+    // Advance
     if (sa.advance > 0) {
-      body.push([{ content: '   Advance paid', colSpan: 4, styles: { textColor: RED, fontSize: 8.5 } }, { content: `- ${rupee(sa.advance)}`, styles: { halign: 'right', textColor: RED, fontSize: 8.5 } }])
+      body.push([
+        { content: '', styles: { cellPadding: { top: 1, bottom: 1 } } },
+        { content: '  Advance paid', styles: { textColor: RED, fontSize: 8.5, cellPadding: { top: 1, bottom: 1 } } },
+        { content: `- ${rupee(sa.advance)}`, styles: { halign: 'right', textColor: RED, fontSize: 8.5, cellPadding: { top: 1, bottom: 1 } } },
+      ])
     }
 
-    // Spacer between slots (except last)
+    // Thin separator between slots
     if (si < sortedSlots.length - 1) {
-      body.push([{ content: '', colSpan: 5, styles: { fillColor: WHITE, cellPadding: 1 } }])
+      body.push([
+        { content: '', colSpan: 3, styles: { fillColor: WHITE, cellPadding: 1.5 } },
+      ])
     }
   })
 
   doc.autoTable({
-    head: [['#', 'Item', 'Qty', 'Rate', 'Amount']],
+    head: [['Date', 'Particulars', 'Amount']],
     body,
     startY: 108,
     margin: { left: M, right: M, top: 30, bottom: 32 },
     theme: 'plain',
     headStyles: {
-      fillColor: GOLD, textColor: WHITE, fontStyle: 'bold', fontSize: 9,
-      cellPadding: { top: 3.5, bottom: 3.5, left: 3, right: 3 },
+      fillColor: GOLD, textColor: WHITE, fontStyle: 'bold', fontSize: 10,
+      cellPadding: { top: 4, bottom: 4, left: 4, right: 4 },
     },
     columnStyles: {
-      0: { cellWidth: 11, halign: 'center' },
-      1: { cellWidth: 'auto', halign: 'left' },
-      2: { cellWidth: 26, halign: 'center' },
-      3: { cellWidth: 28, halign: 'right' },
-      4: { cellWidth: 32, halign: 'right', fontStyle: 'bold' },
+      0: { cellWidth: 48 },
+      1: { cellWidth: 'auto' },
+      2: { cellWidth: 38, halign: 'right', fontStyle: 'bold' },
     },
     styles: {
-      fontSize: 9.5, textColor: INK, lineColor: [228, 222, 205], lineWidth: 0.1,
-      cellPadding: { top: 3, bottom: 3, left: 3, right: 3 }, overflow: 'linebreak',
+      fontSize: 10, textColor: INK, lineColor: [228, 222, 205], lineWidth: 0.12,
+      cellPadding: { top: 3.5, bottom: 3.5, left: 4, right: 4 }, overflow: 'linebreak',
     },
     didDrawPage: (d) => { if (d.pageNumber > 1) drawMiniHeader(doc) },
   })
