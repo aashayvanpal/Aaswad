@@ -603,6 +603,12 @@ Both share the framed gold/cream design, customer/event meta, and the misc/trans
 - **Geometry note:** A4 mm coords. Footer text is pinned above the inner frame line (≈`PH-36`); the summary box page-breaks before `PH-36` and autoTable reserves `bottom: 32` so long item lists never overlap the footer. If you move the frame or footer, keep these in sync.
 - `blocks/`, `images/`, and `multiOrder/` under `generateBill/` are kept for the (not-yet-rebuilt) multi-order bills — Group 6.
 
+**⚠️ Multi-date bill formatting — pending work:**
+- `buildMultiDateBillDoc` in `assets/generateBill/buildBill.js` is functional but the formatting still needs polish (spacing, column widths, font sizes, overall visual balance).
+- Do NOT rewrite the layout structure — just tweak sizes and spacing.
+- The table is 3 columns: Date | Particulars (meal · people) | Amount. Extras (transport, misc items, advance) are indented sub-rows.
+- The grand total reuses `drawSummary` from the regular bill.
+
 ---
 
 ## Error Handling
