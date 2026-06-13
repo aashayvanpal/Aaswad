@@ -4,7 +4,7 @@ import './DisplayCustomers.scss'
 import { Link } from "react-router-dom"
 import {
     Box, Typography, TextField, InputAdornment, Stack,
-    IconButton, Tooltip, CircularProgress, Alert, Chip,
+    IconButton, Tooltip, Alert, Chip,
 } from "@mui/material"
 import SearchIcon from '@mui/icons-material/Search'
 import EditIcon from '@mui/icons-material/Edit'

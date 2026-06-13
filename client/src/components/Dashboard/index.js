@@ -1,16 +1,17 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useMemo } from 'react'
 import './Dashboard.scss'
-import axios from 'axios'
 import LoadingSpinner from '../LoadingSpinner'
-import { getMultiOrders } from '../../apis/multiOrders'
 import { Link } from 'react-router-dom'
-import { getEventOrders } from '../../apis/eventOrders'
 import Doughnut from "./doughnutGraph";
 import Pie from "./pieGraph";
 import {
     Box, Grid, Card, CardContent, Typography,
     Select, MenuItem, FormControl
 } from '@mui/material'
+import { useGetOrdersQuery } from '../../store/services/ordersApi'
+import { useGetItemsQuery } from '../../store/services/itemsApi'
+import { useGetMultiOrdersQuery } from '../../store/services/multiOrdersApi'
+import { useGetEventOrdersQuery } from '../../store/services/eventOrdersApi'
 
 
 const StatBox = ({ children }) => (
@@ -30,180 +31,56 @@ const StatBox = ({ children }) => (
 
 
 const Dashboard = () => {
-    const [orders, setOrders] = useState([])
-    const [approves, setApproves] = useState([])
-    const [confirms, setConfirms] = useState([])
-    const [completed, setCompleted] = useState([])
-    const [itemsData, setItemsData] = useState([])
+    // ── RTK Query — reads from cache if already visited, fetches otherwise ──────
+    const { data: orders = [], isLoading: ordersLoading } = useGetOrdersQuery()
+    const { data: items = [], isLoading: itemsLoading } = useGetItemsQuery()
+    const { data: multiOrdersRaw = [], isLoading: multiLoading } = useGetMultiOrdersQuery()
+    const { data: eventOrdersDropdownValues = [], isLoading: eventsLoading } = useGetEventOrdersQuery()
 
+    const loading = ordersLoading || itemsLoading || multiLoading || eventsLoading
 
-    const generateItemsData = () => [
-        { name: 'Displaying', value: Math.round(itemsDisplay.length * 100 / items.length) },
+    // ── Derived from orders ───────────────────────────────────────────────────
+    const approves  = useMemo(() => orders.filter(o => o.status === 'approve'),   [orders])
+    const confirms  = useMemo(() => orders.filter(o => o.status === 'confirmed'), [orders])
+    const completed = useMemo(() => orders.filter(o => o.status === 'completed'), [orders])
+    const ordersData = useMemo(() => orders.length ? [
+        { name: 'approves',   value: Math.round(approves.length  * 100 / orders.length) },
+        { name: 'confirmed',  value: Math.round(confirms.length  * 100 / orders.length) },
+        { name: 'completed',  value: Math.round(completed.length * 100 / orders.length) },
+    ] : [], [approves, confirms, completed, orders])
+
+    // ── Derived from items ────────────────────────────────────────────────────
+    const itemsDisplay = useMemo(() => items.filter(i => i.display === true), [items])
+    const itemsData = useMemo(() => items.length ? [
+        { name: 'Displaying',     value: Math.round(itemsDisplay.length * 100 / items.length) },
         { name: 'non-displaying', value: Math.round((items.length - itemsDisplay.length) * 100 / items.length) },
-    ]
+    ] : [], [items, itemsDisplay])
 
-    const generateData = () => [
-        { name: 'approves', value: Number(Math.round((approves.length * 100) / orders.length)) },
-        { name: 'confirmed', value: Number(Math.round((confirms.length * 100) / orders.length)) },
-        { name: 'completed', value: Number(Math.round((completed.length * 100) / orders.length)) }
-    ]
-
-
-    // const generateMultiDateData = () => [
-    //     { name: 'approves', value: (totalApprovedOrders * 100) / totalMultiOrders },
-    //     { name: 'confirmed', value: Math.round((totalConfirmedOrders * 100) / totalMultiOrders) },
-    //     { name: 'completed', value: Math.round((totalCompletedOrders * 100) / totalMultiOrders) }
-    // ]
-    const generateMultiDateData = () => [
-        { name: 'approves', value: (totalApprovedOrders * 100) / totalMultiOrders },
+    // ── Derived from multi-orders ─────────────────────────────────────────────
+    const totalMultiOrders     = multiOrdersRaw.length
+    const totalApprovedOrders  = useMemo(() => multiOrdersRaw.filter(o => o.status === 'approve').length,    [multiOrdersRaw])
+    const totalConfirmedOrders = useMemo(() => multiOrdersRaw.filter(o => o.status === 'confirmed').length,  [multiOrdersRaw])
+    const totalCompletedOrders = useMemo(() => multiOrdersRaw.filter(o => o.status === 'completed').length,  [multiOrdersRaw])
+    const multiDateData = useMemo(() => totalMultiOrders ? [
+        { name: 'approves',  value: (totalApprovedOrders  * 100) / totalMultiOrders },
         { name: 'confirmed', value: (totalConfirmedOrders * 100) / totalMultiOrders },
-        { name: 'completed', value: (totalCompletedOrders * 100) / totalMultiOrders }
-    ]
+        { name: 'completed', value: (totalCompletedOrders * 100) / totalMultiOrders },
+    ] : [], [totalMultiOrders, totalApprovedOrders, totalConfirmedOrders, totalCompletedOrders])
 
-
-
-    const [items, setItems] = useState([])
-    const [itemsDisplay, setItemsDisplay] = useState([])
-    const [loading, setLoading] = useState(true)
-
-    const [totalMultiOrders, setTotalMultiOrders] = useState([])
-    const [totalCompletedOrders, setTotalCompletedOrders] = useState(0)
-    const [totalApprovedOrders, setTotalApprovedOrders] = useState(0)
-    const [totalConfirmedOrders, setTotalConfirmedOrders] = useState(0)
-    const [ordersData, setOrdersData] = useState([]);
-    const [multiDateData, setMultiDateData] = useState([]);
-    const [eventOrdersData, setEventOrdersData] = useState([]);
-    const [eventOrdersDropdownValues, setEventOrdersDropDownValues] = useState([])
-
-
-    const getMultiOrdersData = async () => {
-        const multiorders = await getMultiOrders()
-        const completedOrders = multiorders.data.filter(order => order.status === 'completed')
-        const approveOrders = multiorders.data.filter(order => order.status === 'approve')
-        const confirmedOrders = multiorders.data.filter(order => order.status === 'confirmed')
-        setTotalCompletedOrders(completedOrders.length)
-        setTotalApprovedOrders(approveOrders.length)
-        setTotalConfirmedOrders(confirmedOrders.length)
-        setTotalMultiOrders(multiorders.data.length) //number
-
-
-    }
-
-    // const getTotalApprove = async () => {
-    //     const multiorders = await getMultiOrders()
-    //     setTotalMultiOrders(multiorders.data.length)
-    // }
-
-    const getEventOrdersData = async () => {
-        // eventOrders api call here
-        const response = await getEventOrders()
-        const eventOrders = response.data
-        setEventOrdersDropDownValues(eventOrders)
-
-        console.log("Event Orders i need ", eventOrders)
-    }
-
-    const getFilter = (eventOrdersData, status) => {
-        return eventOrdersData.filter(order => order.status === status)
-    }
+    // ── Event order drill-down (user-selected) ────────────────────────────────
+    const [eventOrdersData, setEventOrdersData] = useState([])
 
     const changeEventOrder = (value) => {
-        const eventOrdersData = eventOrdersDropdownValues.filter(dropvalue => dropvalue._id === value)[0].orders
-        console.log("eventOrdersData", eventOrdersData)
-        const approves = getFilter(eventOrdersData, 'approve')
-        const confirmes = getFilter(eventOrdersData, 'confirmed')
-        const completed = getFilter(eventOrdersData, 'completed')
-        console.log('approves', approves)
-        console.log('confirmes', confirmes)
-        console.log('completed', completed)
-
-        const eventOrderUIData = {
-            totalEventOrders: eventOrdersData.length,
-            approved: approves.length,
-            confirmed: confirmes.length,
-            completed: completed.length,
-        }
-        setEventOrdersData(eventOrderUIData)
+        const ev = eventOrdersDropdownValues.find(e => e._id === value)
+        if (!ev) return
+        const subOrders = ev.orders || []
+        setEventOrdersData({
+            totalEventOrders: subOrders.length,
+            approved:  subOrders.filter(o => o.status === 'approve').length,
+            confirmed: subOrders.filter(o => o.status === 'confirmed').length,
+            completed: subOrders.filter(o => o.status === 'completed').length,
+        })
     }
-
-
-    useEffect(() => {
-        console.log('inside use effect')
-
-        setTimeout(() => setLoading(true), 3000)
-
-        axios.get('/api/orders', {
-            headers: {
-                'x-auth': localStorage.getItem('token')
-            }
-        })
-            .then(response => {
-                // console.log('Data : ', response.data)
-                const orders = response.data
-                console.log('orders after request :', orders)
-                setOrders(orders)
-                // filter for approve
-                const approves = orders.filter(order => order.status === 'approve')
-                console.log('approves filtered:', approves)
-                setApproves(approves)
-                // filter for confirmed
-                const confirms = orders.filter(order => order.status === 'confirmed')
-                console.log('confirms filtered:', confirms)
-                setConfirms(confirms)
-
-
-                // filter for completed
-                const completed = orders.filter(order => order.status === 'completed')
-                console.log('completed filtered:', completed)
-                setCompleted(completed)
-
-                setOrdersData(...generateData())
-                setLoading(false)
-            })
-
-            .catch(err => {
-                console.log(err)
-            })
-
-        axios.get('/api/items', {
-            headers: {
-                'x-auth': localStorage.getItem('token')
-            }
-        })
-            .then(response => {
-                // console.log('Data : ', response.data)
-                const items = response.data
-                console.log('items after request :', items)
-                setItems(items)
-                const DisplayingCount = items.filter(item => item.display === true)
-                setItemsDisplay(DisplayingCount)
-                // console.log("generated Data for pie items", generateItemsData());
-
-                setItemsData(generateItemsData())
-            })
-            .catch(err => {
-                console.log(err)
-            })
-
-        getMultiOrdersData()
-
-
-        getEventOrdersData()
-
-    }, [])
-
-    useEffect(() => {
-        setOrdersData(generateData())
-    }, [completed])
-
-    useEffect(() => {
-        setItemsData(generateItemsData())
-    }, [itemsDisplay])
-
-    useEffect(() => {
-        setMultiDateData(generateMultiDateData())
-
-    }, [totalMultiOrders])
 
     return (
         <div>
@@ -233,7 +110,7 @@ const Dashboard = () => {
             I need a new pending payments section where only
             <br />
 
-            {loading ? (
+            {!loading ? (
                 <Grid container spacing={3} sx={{ p: 2 }}>
 
                     {/* Orders */}

@@ -2,7 +2,7 @@ import React, { useState } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import {
     Box, Typography, Stack, Chip, Divider, IconButton, Tooltip,
-    CircularProgress, Alert, Table, TableHead, TableBody,
+    Alert, Table, TableHead, TableBody,
     TableRow, TableCell, TableContainer, Button, Snackbar,
 } from '@mui/material'
 import ArrowBackIcon from '@mui/icons-material/ArrowBack'

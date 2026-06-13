@@ -18,12 +18,11 @@ import Checkbox from '@mui/material/Checkbox'
 import Button from '@mui/material/Button'
 import InputLabel from '@mui/material/InputLabel'
 import FormControl from '@mui/material/FormControl'
-import axios from '../../config/axios.js'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useDispatch } from 'react-redux'
 import { setEditingOrder, reorder, setEditingEventSubOrder } from '../../store/slices/cartSlice'
 import ConfirmDialog from '../ConfirmDialog'
-import { useDeleteOrderMutation, useUpdateOrderMutation } from '../../store/services/ordersApi'
+import { useGetOrderQuery, useDeleteOrderMutation, useUpdateOrderMutation } from '../../store/services/ordersApi'
 import { Snackbar, Alert, Box, Stack, Typography, Chip } from '@mui/material'
 import { useAppTheme } from '../../context/ThemeContext'
 import { alpha } from '@mui/material/styles'
@@ -114,8 +113,14 @@ const ItemShow = ({ type, initialOrder, onPatch, backPath, contextLabel, eventId
 
     const dispatch = useDispatch()
     const navigate = useNavigate()
+    const { id: routeId } = useParams()
     const [deleteOrder] = useDeleteOrderMutation()
     const [updateOrder] = useUpdateOrderMutation()
+
+    // Fetch order via RTK for the standalone route (/orders/:id).
+    // Skip when data is passed via props (event sub-order) or legacy localStorage path.
+    const shouldFetch = !initialOrder && type !== 'eventOrder'
+    const { data: fetchedOrder, isLoading: orderLoading, isError: orderError, error: orderFetchError } = useGetOrderQuery(routeId, { skip: !shouldFetch })
     const [errorMsg, setErrorMsg] = useState(null)
     const [billVariant, setBillVariant] = useState(null) // 'itemized' | 'perPlate' | null
 
@@ -176,15 +181,6 @@ const ItemShow = ({ type, initialOrder, onPatch, backPath, contextLabel, eventId
         setSelectedItems([...(order.items || [])])
     }
 
-    const singleOrderView = () => {
-        const id = window.location.href.split('/')[4]
-        axios.get(`/api/orders/${id}`)
-            .then(response => populateFromOrder(response.data))
-            .catch(err => {
-                console.log(err)
-            })
-    }
-
     const eventOrderView = () => {
         const orderDetails = JSON.parse(localStorage.getItem('orderDetails'))
         console.log("orderDetails", orderDetails)
@@ -218,21 +214,18 @@ const ItemShow = ({ type, initialOrder, onPatch, backPath, contextLabel, eventId
 
     useEffect(() => {
         if (initialOrder) {
-            // Event sub-order mode: data is passed in, no fetch needed.
             populateFromOrder(initialOrder)
             return
         }
-        switch (type) {
-            case "eventOrder": {
-                eventOrderView()
-            }
-                break;
-            default: {
-                singleOrderView()
-                break;
-            }
+        if (type === 'eventOrder') {
+            eventOrderView()
         }
+        // default (standalone route): RTK query handles the fetch, effect below populates state
     }, [initialOrder?._id])
+
+    useEffect(() => {
+        if (fetchedOrder) populateFromOrder(fetchedOrder)
+    }, [fetchedOrder?._id])
 
     const generateBill = () => {
         console.log("Print button clicked!")
@@ -493,6 +486,9 @@ const ItemShow = ({ type, initialOrder, onPatch, backPath, contextLabel, eventId
         padding: '1rem 1.25rem',
         borderBottom: `1px solid ${isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)'}`,
     }
+
+    if (shouldFetch && orderLoading) return <AsyncBoundary isLoading loadingHeight={400}><span /></AsyncBoundary>
+    if (shouldFetch && orderError) return <AsyncBoundary isError error={orderFetchError} loadingHeight={400}><span /></AsyncBoundary>
 
     return (
         <div className="mos">
