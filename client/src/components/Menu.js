@@ -413,7 +413,7 @@ const Menu = () => {
                                     onClick={() => toggleItem(item)}
                                     sx={{
                                         borderRadius: '10px',
-                                                        border: selected
+                                        border: selected
                                             ? `1.5px solid ${cardBorderActive}`
                                             : `1.5px solid ${cardBorder}`,
                                         bgcolor: selected ? cardBgActive : cardBg,
@@ -421,6 +421,8 @@ const Menu = () => {
                                         cursor: 'pointer',
                                         overflow: 'hidden',
                                         transition: 'all 0.14s ease',
+                                        contentVisibility: 'auto',
+                                        containIntrinsicSize: '0 200px',
                                         '&:hover': {
                                             border: '1.5px solid rgba(201,162,39,0.45)',
                                             bgcolor: 'rgba(201,162,39,0.04)',

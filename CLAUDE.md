@@ -57,17 +57,19 @@ When the user opens a session and tells me which group/feature we're working on,
 ### Next Session Recommendation
 
 **Model:** Sonnet 4.6
-**Task:** Group 11.5 — Component render standard (skeleton → RTK data → fade-in → error Alert)
-- Apply `AsyncBoundary` pattern consistently across all admin pages
-- Reference implementation already exists at `client/src/components/AsyncBoundary.jsx`
-- Group 10 (Maps & Location) is complete — all embed upgrades done, reusable `DeliveryMap.jsx` created
+**Task:** Group 8 — Dashboard redesign (data is now fully in RTK cache via useAppPreload)
 
-**Group 10 — Done:**
-- `VITE_GOOGLE_MAPS_API_KEY` wired to `.env.example`; key-or-fallback embed pattern throughout
-- Reusable `client/src/components/common/DeliveryMap.jsx` (props: address, height, label, showOsm)
-- Maps in: `ViewCustomer.js`, `order/Show.js`, `MultiOrderShow.js`, `EventSubOrderShow` (via Show.js)
-- `Contact.tsx` upgraded to Embed API with place ID
-- Dashboard "Delivery Zones" placeholder tile added (backlog: heat-map, customer pins, /customers map view)
+**Performance work completed (this session):**
+- Groups 10, 11, 11.5 all complete — see FEATURES.md
+- All admin pages use AsyncBoundary (spinner → cache → instant render)
+- RTK cache: 300s all services, 600s account, no refetchOnFocus (was causing 304 storms)
+- `useAppPreload` hook warms all 6 data collections on login (fires from Menu.js + MainLayout)
+- Orders completed section capped at 50 (415 orders was causing render lag) — "show all" button reveals rest
+- `content-visibility: auto` on item/menu cards — browser skips off-screen layout
+- Express gzip compression, jspdf separate chunk, moment/lodash removed from bundle
+- Startup race fixed: `wait-on /health` ensures client waits for server; nodemon uses `node` not `ts-node`
+- Shared `baseQueryWithRetry` in `client/src/store/baseQuery.js` — all services use retry(3)
+- `/account` cached 600s via `accountApi` — eliminates per-mount DB queries from UserOptions
 
 ## Commands
 

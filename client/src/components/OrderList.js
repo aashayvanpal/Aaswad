@@ -296,6 +296,7 @@ const OrderList = () => {
     const [approves,   setApproves]   = useState([])
     const [confirmed,  setConfirmed]  = useState([])
     const [completed,  setCompleted]  = useState([])
+    const [showAllCompleted, setShowAllCompleted] = useState(false)
     const [startDateFrom, setStartDateFrom] = useState(null)
     const [startDateTo,   setStartDateTo]   = useState(null)
     const [selectMode, setSelectMode] = useState(false)
@@ -428,6 +429,11 @@ const OrderList = () => {
         o.customer.fullName.toLowerCase().includes(searchConfirmed.toLowerCase()))
     const filteredCompleted  = completed.filter(inDateRange).filter(o =>
         o.customer.fullName.toLowerCase().includes(searchCompleted.toLowerCase()))
+    // Cap initial render to 50 — 415 completed orders causes visible lag.
+    // Data is fully in RTK; we just limit what React paints until "Show all" is clicked.
+    const COMPLETED_LIMIT = 50
+    const visibleCompleted = showAllCompleted ? filteredCompleted : filteredCompleted.slice(0, COMPLETED_LIMIT)
+    const hasMoreCompleted = !showAllCompleted && filteredCompleted.length > COMPLETED_LIMIT
 
     // ── theme-aware card backgrounds ────────────────────────────────────────
     const cardBg = isDark ? '#1a1800' : '#fff'
@@ -694,7 +700,7 @@ const OrderList = () => {
                 <Box sx={{ display: { xs: 'block', md: 'none' } }}>
                     {filteredCompleted.length === 0
                         ? <EmptyState label={searchCompleted ? 'No results' : 'No completed orders'} />
-                        : filteredCompleted.map((item, i) => (
+                        : visibleCompleted.map((item, i) => (
                             <OrderCard key={item._id} item={item} i={i} accent={ACCENT.completed} isDark={isDark}
                                 selectMode={false} isSelected={false} onSelect={toggleSelect}
                                 onDelete={handleRemoveOrder}
@@ -710,7 +716,7 @@ const OrderList = () => {
                         <TableBody>
                             {filteredCompleted.length === 0
                                 ? <TableRow><TableCell colSpan={4}><EmptyState label={searchCompleted ? 'No results' : 'No completed orders'} /></TableCell></TableRow>
-                                : filteredCompleted.map((item, i) => (
+                                : visibleCompleted.map((item, i) => (
                                     <OrderRow key={item._id} item={item} i={i} accent={ACCENT.completed}
                                         isDark={isDark} isSelected={false} onSelect={toggleSelect}
                                         showSelect={false}
@@ -721,6 +727,19 @@ const OrderList = () => {
                         </TableBody>
                     </Table>
                 </TableContainer>
+
+                {hasMoreCompleted && (
+                    <Box sx={{ textAlign: 'center', py: 2 }}>
+                        <Button
+                            variant="outlined"
+                            size="small"
+                            onClick={() => setShowAllCompleted(true)}
+                            sx={{ color: ACCENT.completed, borderColor: ACCENT.completed, '&:hover': { borderColor: ACCENT.completed, bgcolor: 'rgba(120,144,156,0.08)' } }}
+                        >
+                            Show all {filteredCompleted.length} completed orders
+                        </Button>
+                    </Box>
+                )}
             </SectionPanel>
         </Box>
         </AsyncBoundary>

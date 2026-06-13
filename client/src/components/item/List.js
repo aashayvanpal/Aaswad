@@ -42,6 +42,8 @@ const ItemCard = memo(({ item, isDark, onDelete, onToggleDisplay, onView }) => {
             display: 'flex',
             flexDirection: 'column',
             transition: 'box-shadow 0.2s, transform 0.2s',
+            contentVisibility: 'auto',
+            containIntrinsicSize: '0 280px',
             '&:hover': {
                 boxShadow: `0 4px 20px ${alpha(GOLD, 0.18)}`,
                 transform: 'translateY(-2px)',
