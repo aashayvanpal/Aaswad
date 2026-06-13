@@ -171,6 +171,44 @@ Cross-cutting — done alongside other groups + a final sweep.
 
 ---
 
+## Group 10 — Maps & Location ⬜
+
+| # | Feature | Status | Notes |
+|---|---|---|---|
+| 10.1 | Add `VITE_GOOGLE_MAPS_API_KEY` to env + `.env.example` | ⬜ | Key already obtained |
+| 10.2 | Upgrade `ViewCustomer.js` map embed to use Maps Embed API with key | ⬜ | Replace no-key iframe; format: `maps/embed/v1/place?key=KEY&q=ADDRESS` |
+| 10.3 | Upgrade `Contact.tsx` map embed to use Maps Embed API with key | ⬜ | Currently hardcoded iframe without key |
+| 10.4 | `order/Show.js` — embedded map for delivery address (3b) | ⬜ | Show only when `homeDelivery: true`; reuse same pattern as ViewCustomer |
+
+---
+
+## Group 11 — Performance ⬜
+
+| # | Feature | Status | Notes |
+|---|---|---|---|
+| 11.1 | Backend: add `.lean()` to all read-only list queries | ⬜ | approveController, multiOrderController, eventOrderController, customerController, itemController |
+| 11.2 | Backend: add compound indexes `{ catererId, status }` on Order, `{ catererId }` on MultiOrder/EventOrder | ⬜ | Add to model files |
+| 11.3 | Backend: paginate list endpoints — `?page=&limit=` on `/api/orders`, `/customers`, `/items` | ⬜ | Needed before scale; coordinate with frontend RTK changes |
+| 11.4 | Frontend: set `keepUnusedDataFor` per RTK service (orders 60s, items 300s, customers 120s) | ⬜ | In each `store/services/*.js` |
+| 11.5 | Frontend: component render standard — skeleton → RTK data → Redux cache → fade-in | ⬜ | Apply `AsyncBoundary` pattern to all admin pages; add `framer-motion` fade-in on data arrival |
+| 11.6 | Frontend: audit all `useSelector` for inline `.map()` / derived arrays — move outside selector | ⬜ | Prevents "Selector returned different result" warnings and unnecessary re-renders |
+
+---
+
+## Group 12 — Email Microservice ⬜
+
+| # | Feature | Status | Notes |
+|---|---|---|---|
+| 12.1 | Architecture session — confirm queue strategy (Redis Bull vs in-memory), worker structure, retry policy | ⏸ | **Opus session required before any code** |
+| 12.2 | Bootstrap `services/email-worker/` — queue setup, job types, Nodemailer wiring | ⬜ | After 12.1 |
+| 12.3 | Refactor `POST /sendEmail/:type` routes → thin queue-push handlers | ⬜ | After 12.2 |
+| 12.4 | Migrate all email types: orderPlaced, orderApproved, orderCompleted, orderRejected, bill | ⬜ | After 12.3 |
+| 12.5 | Migrate: forgotPassword, welcome, accountDeletion | ⬜ | After 12.4 |
+| 12.6 | Add retry logic (3 attempts, exponential backoff) + dead-letter logging | ⬜ | After 12.5 |
+| 12.7 | Docker-compose wires main app + email worker + (optional) Redis | ⬜ | Ties into 9.18 Dockerize |
+
+---
+
 ## Advanced / Future ❄
 
 Not now. Listed so they're tracked.

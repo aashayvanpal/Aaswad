@@ -41,6 +41,11 @@ At the **start of every session**, remind the user which model to switch to base
 | **Group 8 — Dashboard** (design phase) | **Opus 4.7** |
 | **Group 8 — Dashboard** (implementation) | Sonnet 4.6 |
 | **Group 9 — Misc, email templates, static pages** | Sonnet 4.6 |
+| **Group 10 — Maps & Location** (Google Maps API, embed upgrades) | Sonnet 4.6 |
+| **Group 11 — Performance** (design: indexing strategy, caching architecture) | **Opus 4.7** |
+| **Group 11 — Performance** (implementation: .lean(), RTK keepUnusedDataFor, pagination) | Sonnet 4.6 |
+| **Group 12 — Email Microservice** (architecture: service design, queue, IPC) | **Opus 4.7** |
+| **Group 12 — Email Microservice** (implementation: templates, worker, API) | Sonnet 4.6 |
 | **Hard debugging** (e.g. lunch category bug, `/items/:item_id` 500) | **Opus 4.7** |
 | **Cross-cutting refactors** (theme audit, axios migration) | **Opus 4.7** |
 | **Trivial edits / small UI polish** | Sonnet 4.6 (or Haiku 4.5) |
@@ -904,3 +909,51 @@ Act as a Principal Backend Architect designing secure, scalable APIs for a Node.
 - [ ] Replace axios calls with RTK hooks
 - [ ] Add loading/error states and responsive layout
 - [ ] Verify CustomerModal search + prefill flows still work after migration
+
+### 8. Component Render Standard (Group 7.4 / cross-cutting)
+Every component that fetches data must follow this exact pattern:
+1. **Skeleton loader** while in-flight (`<Skeleton>` or `<CircularProgress>`)
+2. **RTK Query** (or cached Redux state) supplies the data
+3. **Redux cache** — if the data is needed cross-component, store in RTK slice; otherwise let RTK Query handle local caching
+4. **Fade-in animation** on successful data arrival (`framer-motion` `initial={{ opacity:0 }} animate={{ opacity:1 }}` or MUI `Fade`)
+5. **`<Alert severity="error">`** on failure — never silent, never `alert()`
+
+Reference implementation: `AsyncBoundary.jsx` (`client/src/components/AsyncBoundary.jsx`). All new pages must use this pattern. Old pages should be migrated opportunistically.
+
+### 9. Google Maps API Integration (Group 10)
+- Env var: `VITE_GOOGLE_MAPS_API_KEY` — add to `.env` and `.env.example`
+- Replace the no-API-key Google Maps iframes (in `ViewCustomer.js` and `Contact.tsx`) with the proper Maps Embed API using the key
+- Embed URL format: `https://www.google.com/maps/embed/v1/place?key=KEY&q=ENCODED_ADDRESS`
+- Keep the OpenStreetMap fallback link as a secondary option
+- Do NOT use the Maps JavaScript API unless we need interactivity — the Embed API is sufficient and simpler
+
+### 10. Performance — Backend (Group 11)
+**Before touching any query, check:**
+- Is `.lean()` used on read-only queries? All `find()` for list endpoints must use `.lean()`.
+- Are list endpoints paginated? Add `?page=&limit=` to any endpoint that could return >50 docs.
+- Are indexes in place? Every `catererId` field is already indexed (Group 1). Add compound indexes for common query patterns (e.g. `{ catererId, status }` on orders).
+- No N+1 queries — use `.populate()` selectively, never inside a loop.
+- Aggregation pipelines must prepend `{ $match: { catererId } }` manually (plugin doesn't cover `aggregate()`).
+
+**Key files:** `models/order.js`, `models/customer.js`, `models/multiOrder.js`, `models/eventOrders.js` — add indexes there. Controllers in `client/src/controllers/`.
+
+### 11. Performance — Frontend RTK Caching (Group 11)
+- Set `keepUnusedDataFor` per-endpoint in each RTK service (`ordersApi`, `itemsApi`, `customersApi`, etc.)
+  - Orders list: 60s (changes frequently)
+  - Items list: 300s (rarely changes)
+  - Customers list: 120s
+- Use tag-based invalidation correctly — every mutation must invalidate the right tags
+- Never fetch the same resource twice on the same page — use `useGetXxxQuery` and let RTK deduplicate
+- Prefer `selectFromResult` for derived data to avoid unnecessary re-renders
+
+### 12. Email Microservice (Group 12)
+**Architecture decision (to be confirmed with Opus before building):**
+- Separate Node.js process (`services/email-worker/`) that reads from a job queue
+- Main app pushes email jobs to the queue (Redis Bull or in-memory for now) instead of calling Nodemailer directly
+- Worker processes jobs independently — main app never waits on email delivery
+- Retry logic lives in the worker (3 attempts, exponential backoff)
+- Job types mirror current email types: `orderPlaced`, `orderApproved`, `orderCompleted`, `orderRejected`, `bill`, `forgotPassword`, `welcome`
+- Env vars: `EMAIL_QUEUE_REDIS_URL` (or `EMAIL_QUEUE_MODE=memory` for local dev without Redis)
+- The existing `POST /sendEmail/:type` routes become thin queue-push handlers
+
+**Do not build this until the architecture session with Opus is done.**
