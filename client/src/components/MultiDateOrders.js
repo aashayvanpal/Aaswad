@@ -6,7 +6,6 @@ import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import DatePicker from "react-multi-date-picker"
 import DatePanel from "react-multi-date-picker/plugins/date_panel"
 import Menu from './Menu.js'
-import _ from 'lodash'
 import '../css/MultiDateOrders.scss'
 import VisibilityContext from './Context'
 import axios from "../config/axios.js";
@@ -75,7 +74,7 @@ export default function MultiDateOrders() {
         if (localStorage.getItem('bulkOrders')) {
             console.log('bulkOrders present , assign to emptyDates')
             const orderDates = JSON.parse(localStorage.getItem('bulkOrders'))
-            const combinedDates = _.merge(emptyDates, orderDates)
+            const combinedDates = { ...emptyDates, ...orderDates }
             console.log('combined orders check:', combinedDates)
             setOrderDates(combinedDates)
 
@@ -102,7 +101,8 @@ export default function MultiDateOrders() {
                     item.quantity = 1
                 })
 
-                const combinedSelections = _.unionBy(selectedItems, filteredItems, '_id');
+                const existingIds = new Set(selectedItems.map(i => i._id))
+                const combinedSelections = [...selectedItems, ...filteredItems.filter(i => !existingIds.has(i._id))]
                 console.log('combinedSelection', combinedSelections)
                 localStorage.setItem("cartItems", JSON.stringify(combinedSelections))
 

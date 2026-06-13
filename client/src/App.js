@@ -49,17 +49,21 @@ const Contacts = lazy(() => import("./components/contacts"));
 const BusinessAnalyzer = lazy(() => import("./components/businessAnalyzer/index.js"));
 const SettingsPage = lazy(() => import("./components/SettingsPage.js"));
 
+const PageFallback = () => (
+  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '60vh' }}>
+    <div style={{ width: 36, height: 36, border: '3px solid rgba(201,162,39,0.25)', borderTopColor: '#C9A227', borderRadius: '50%', animation: 'spin 0.7s linear infinite' }} />
+    <style>{`@keyframes spin { to { transform: rotate(360deg) } }`}</style>
+  </div>
+)
+
 function App() {
   return (
     <div className="app">
-      <link rel="preconnect" href="https://fonts.gstatic.com" />
-      <link href="https://fonts.googleapis.com/css2?family=Playball&display=swap" rel="stylesheet" />
-
       <div style={{ width: '100%' }}>
         <BrowserRouter>
           <div className="align">
             <div className="content-showcase">
-              <Suspense fallback={null}>
+              <Suspense fallback={<PageFallback />}>
                 <Routes>
 
                   {/* Public / customer-facing routes */}

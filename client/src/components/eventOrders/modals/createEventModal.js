@@ -9,7 +9,7 @@ import CloseIcon from '@mui/icons-material/Close';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider'
 import { DatePicker } from '@mui/x-date-pickers/DatePicker'
 import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFnsV2'
-import moment from 'moment'
+import { format } from 'date-fns'
 import { createEventOrder } from '../../../apis/eventOrders';
 import './eventModals.scss'
 
@@ -28,7 +28,7 @@ const CreateEventModal = (props) => {
     const toggle = () => setModal(!modal);
 
     const createEvent = async () => {
-        const eventOrderBody = { eventName, eventDate: moment(eventDate).format('DD/MM/YYYY') }
+        const eventOrderBody = { eventName, eventDate: format(new Date(eventDate), 'dd/MM/yyyy') }
         console.log('send this object inside events array to create event:', eventOrderBody)
         if (eventName === '') {
             alert('event name cannot be left blank!!')

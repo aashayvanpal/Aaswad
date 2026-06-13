@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react'
 import './Menu.scss'
 import CartModel from './CartModel.js'
 import noItemFound from '../images/no-item-found.svg'
-import LoadingSpinner from './LoadingSpinner.js'
+import CircularProgress from '@mui/material/CircularProgress'
 import { useGetAccountQuery } from '../store/services/accountApi'
 import { useSelector, useDispatch } from 'react-redux'
 import { useGetItemsQuery } from '../store/services/itemsApi'
@@ -377,7 +377,9 @@ const Menu = () => {
             {/* Item grid */}
             <Box sx={{ flex: 1, px: { xs: 1.5, sm: 2 }, py: 2 }}>
                 {itemsLoading ? (
-                    <LoadingSpinner />
+                    <div style={{ display: 'flex', justifyContent: 'center', paddingTop: '4rem' }}>
+                        <CircularProgress sx={{ color: '#C9A227' }} />
+                    </div>
                 ) : searchFilter.length === 0 ? (
                     <Box sx={{ textAlign: 'center', py: 8 }}>
                         <Typography sx={{ color: isDark ? 'rgba(255,255,255,0.35)' : 'rgba(0,0,0,0.4)', mb: 2, fontSize: '0.85rem' }}>

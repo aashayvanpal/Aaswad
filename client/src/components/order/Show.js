@@ -47,7 +47,6 @@ import BillPreviewDialog from './BillPreviewDialog.jsx'
 import DeliveryMap from '../common/DeliveryMap'
 import MiscTable from './MiscTable.js'
 import { updateEventOrder, deleteFieldFromEventOrder } from '../../apis/eventOrders.js'
-import moment from 'moment'
 import { deleteOrderFromEventOrders } from '../../apis/eventOrders.js'
 
 const fadeUp = {

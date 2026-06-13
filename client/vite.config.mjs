@@ -57,6 +57,7 @@ export default defineConfig({
           'vendor-redux': ['@reduxjs/toolkit', 'react-redux', 'redux-persist'],
           'vendor-charts': ['d3'],
           'vendor-motion': ['framer-motion'],
+          'vendor-pdf': ['jspdf', 'jspdf-autotable'],
           'vendor-misc': ['axios', 'lodash', 'moment', 'swiper', 'uuid'],
         },
       },
