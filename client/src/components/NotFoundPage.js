@@ -102,9 +102,9 @@ export default function NotFoundPage() {
               This dish is off the menu
             </h1>
             <p className="nf-description">
-              The page you're looking for has been removed,
+              The page you&apos;re looking for has been removed,
               renamed, or never existed. Head back home and
-              we'll take care of you.
+              we&apos;ll take care of you.
             </p>
 
             <motion.div whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.97 }}>

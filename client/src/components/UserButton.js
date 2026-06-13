@@ -12,10 +12,15 @@ import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined'
 import LogoutIcon from '@mui/icons-material/Logout'
 import axios from '../config/axios'
 import { Link } from 'react-router-dom'
+import { useAppTheme } from '../context/ThemeContext'
 
 const UserButton = ({ userName }) => {
   const [anchorEl, setAnchorEl] = useState(null)
   const open = Boolean(anchorEl)
+  const { themeMode } = useAppTheme()
+  const isDark = themeMode === 'dark'
+  const menuBg = isDark ? '#1a1800' : '#ffffff'
+  const menuText = isDark ? 'rgba(255,255,255,0.72)' : 'rgba(0,0,0,0.72)'
 
   const handleOpen = (e) => setAnchorEl(e.currentTarget)
   const handleClose = () => setAnchorEl(null)
@@ -33,7 +38,7 @@ const UserButton = ({ userName }) => {
   const initial = userName ? userName.charAt(0).toUpperCase() : '?'
 
   const menuItemSx = {
-    color: 'rgba(255,255,255,0.72)',
+    color: menuText,
     fontSize: '0.82rem',
     py: 1,
     px: 2,
@@ -81,12 +86,12 @@ const UserButton = ({ userName }) => {
           paper: {
             elevation: 0,
             sx: {
-              bgcolor: '#1a1800',
+              bgcolor: menuBg,
               border: '1px solid rgba(201,162,39,0.25)',
               borderRadius: '10px',
               minWidth: 180,
               mt: 0.75,
-              boxShadow: '0 8px 32px rgba(0,0,0,0.45)',
+              boxShadow: isDark ? '0 8px 32px rgba(0,0,0,0.45)' : '0 8px 32px rgba(0,0,0,0.12)',
               overflow: 'visible',
               '&::before': {
                 content: '""',
@@ -96,7 +101,7 @@ const UserButton = ({ userName }) => {
                 right: 14,
                 width: 10,
                 height: 10,
-                bgcolor: '#1a1800',
+                bgcolor: menuBg,
                 border: '1px solid rgba(201,162,39,0.25)',
                 borderRight: 'none',
                 borderBottom: 'none',

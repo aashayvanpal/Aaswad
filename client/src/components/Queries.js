@@ -39,7 +39,7 @@ const Queries = () => {
                 <div>
                     <h1>Frequently Asked Queries</h1>
                     {queries.map(query => {
-                        return (<div>
+                        return (<div key={query._id || query.message}>
                             <h3>Question : {query.message}</h3>
                             <h4>Answer :
                                 {query.reply ? query.reply : 'This question has not been answered yet...'}

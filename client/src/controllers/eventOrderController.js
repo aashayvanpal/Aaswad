@@ -1,4 +1,5 @@
 const EventOrder = require('../../../models/eventOrders.js')
+const autoLinkCustomer = require('../../../models/utils/autoLinkCustomer.js')
 
 function sendError (res, err, ctx) {
     console.error(`[EventOrderController:${ctx}]`, err)
@@ -44,6 +45,7 @@ module.exports.addOrder = async (req, res) => {
         event.orders.push(req.body)
         const saved = await event.save()  // triggers pre('save') → computes amounts
         res.json(saved)
+        autoLinkCustomer(req.body.customer)  // fire-and-forget
     } catch (err) { sendError(res, err, 'addOrder') }
 }
 

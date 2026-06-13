@@ -24,7 +24,9 @@ import { useDispatch } from 'react-redux'
 import { setEditingOrder, reorder, setEditingEventSubOrder } from '../../store/slices/cartSlice'
 import ConfirmDialog from '../ConfirmDialog'
 import { useDeleteOrderMutation, useUpdateOrderMutation } from '../../store/services/ordersApi'
-import { Snackbar, Alert } from '@mui/material'
+import { Snackbar, Alert, Box, Stack, Typography, Chip } from '@mui/material'
+import { useAppTheme } from '../../context/ThemeContext'
+import { alpha } from '@mui/material/styles'
 
 const errorMessage = (err) =>
     err?.data?.message ||
@@ -66,6 +68,12 @@ const STATUS_META = {
 }
 
 const ItemShow = ({ type, initialOrder, onPatch, backPath, contextLabel, eventId: eventIdProp, subOrderId: subOrderIdProp }) => {
+    const { themeMode } = useAppTheme()
+    const isDark = themeMode === 'dark'
+    const textPrimary = isDark ? 'rgba(255,255,255,0.88)' : '#1a1400'
+    const textMuted = isDark ? 'rgba(255,255,255,0.45)' : '#6b7280'
+    const cardBg = isDark ? '#1a1800' : '#ffffff'
+    const border = isDark ? 'rgba(201,162,39,0.18)' : 'rgba(201,162,39,0.25)'
 
     const [order, setOrder] = useState({})
     const [id, setId] = useState('')
@@ -466,7 +474,7 @@ const ItemShow = ({ type, initialOrder, onPatch, backPath, contextLabel, eventId
 
     const thCell = {
         backgroundColor: 'rgba(201, 162, 39, 0.12)',
-        color: '#6b7280',
+        color: textMuted,
         fontWeight: 700,
         fontSize: '1rem',
         letterSpacing: '0.06em',
@@ -480,9 +488,9 @@ const ItemShow = ({ type, initialOrder, onPatch, backPath, contextLabel, eventId
     const tdCell = {
         fontSize: '1.4rem',
         fontFamily: 'inherit',
-        color: '#1a1a1a',
+        color: textPrimary,
         padding: '1rem 1.25rem',
-        borderBottom: '1px solid rgba(0, 0, 0, 0.06)',
+        borderBottom: `1px solid ${isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)'}`,
     }
 
     return (
@@ -788,7 +796,38 @@ const ItemShow = ({ type, initialOrder, onPatch, backPath, contextLabel, eventId
                             <span className="mos__item-count">{selectedItems.length}</span>
                         </h2>
 
-                        <TableContainer sx={{ borderRadius: '10px', border: '1px solid rgba(201,162,39,0.2)', overflow: 'hidden', mb: 0 }}>
+                        {/* Mobile cards — xs/sm */}
+                        <Stack spacing={1} sx={{ display: { xs: 'flex', md: 'none' } }}>
+                            {selectedItems.map((item, i) => (
+                                <Box key={i} sx={{
+                                    border: `1px solid ${border}`,
+                                    borderRadius: '8px',
+                                    p: 1.5,
+                                    bgcolor: cardBg,
+                                }}>
+                                    <Stack direction="row" sx={{ alignItems: 'flex-start', justifyContent: 'space-between', mb: 0.5 }}>
+                                        <Typography sx={{ fontWeight: 700, color: textPrimary, fontSize: '0.95rem', flex: 1 }}>
+                                            <Chip label={i + 1} size="small" sx={{ bgcolor: alpha('#C9A227', 0.15), color: '#C9A227', fontWeight: 700, fontSize: '0.72rem', mr: 1, height: 20 }} />
+                                            {item.name}
+                                        </Typography>
+                                        <Typography sx={{ fontWeight: 800, color: '#C9A227', fontSize: '0.95rem', ml: 1, whiteSpace: 'nowrap' }}>
+                                            &#8377;{item.quantity * item.price}
+                                        </Typography>
+                                    </Stack>
+                                    <Stack direction="row" spacing={2} sx={{ mt: 0.5 }}>
+                                        <Typography sx={{ fontSize: '0.8rem', color: textMuted }}>
+                                            Qty: <span style={{ color: textPrimary }}>{item.quantity} {item.measured}</span>
+                                        </Typography>
+                                        <Typography sx={{ fontSize: '0.8rem', color: textMuted }}>
+                                            &#8377;{item.price} each
+                                        </Typography>
+                                    </Stack>
+                                </Box>
+                            ))}
+                        </Stack>
+
+                        {/* Desktop table — md+ */}
+                        <TableContainer sx={{ display: { xs: 'none', md: 'block' }, borderRadius: '10px', border: '1px solid rgba(201,162,39,0.2)', overflow: 'hidden', mb: 0 }}>
                             <Table size="medium">
                                 <TableHead>
                                     <TableRow>

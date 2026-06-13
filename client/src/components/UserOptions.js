@@ -16,7 +16,7 @@ export default class UserOptions extends React.Component {
         getUserDetails()
             .then(res => {
                 this.setState({ showUserButton: true })
-                this.state.username = res.username
+                this.setState({ username: res.username })
             })
 
     }

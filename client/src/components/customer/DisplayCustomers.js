@@ -34,7 +34,14 @@ const DisplayCustomers = () => {
     const textMuted = isDark ? 'rgba(255,255,255,0.45)' : 'rgba(0,0,0,0.45)'
     const border = isDark ? 'rgba(201,162,39,0.18)' : 'rgba(201,162,39,0.25)'
 
-    const filtered = customers.filter(c => c.fullName?.toLowerCase().includes(search.toLowerCase()))
+    const q = search.toLowerCase()
+    const filtered = customers.filter(c => {
+        if (c.fullName?.toLowerCase().includes(q)) return true
+        if (Array.isArray(c.address)) {
+            return c.address.some(a => Object.values(a).some(v => String(v).toLowerCase().includes(q)))
+        }
+        return false
+    })
 
     const handleDelete = (customer) => {
         setConfirmState({
@@ -97,7 +104,7 @@ const DisplayCustomers = () => {
 
             {/* Search */}
             <TextField
-                placeholder="Search by name…"
+                placeholder="Search by name or address…"
                 value={search}
                 onChange={e => setSearch(e.target.value)}
                 size="small"

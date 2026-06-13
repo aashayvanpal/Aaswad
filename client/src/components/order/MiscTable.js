@@ -9,29 +9,35 @@ import IconButton from '@mui/material/IconButton'
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined'
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
 import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined'
+import { useAppTheme } from '../../context/ThemeContext'
 import './MiscTable.scss'
 
-const thCell = {
-    backgroundColor: 'rgba(201,162,39,0.14)',
-    color: '#6b7280',
-    fontWeight: 700,
-    fontSize: '0.8rem',
-    letterSpacing: '0.07em',
-    textTransform: 'uppercase',
-    fontFamily: 'inherit',
-    padding: '0.75rem 1rem',
-    borderBottom: '2px solid rgba(201,162,39,0.3)',
-}
-
-const tdCell = {
-    fontFamily: 'inherit',
-    color: '#1a1a1a',
-    padding: '0.875rem 1rem',
-    borderBottom: '1px solid rgba(0,0,0,0.05)',
-    fontSize: '1rem',
-}
-
 const MiscTable = ({ miscItems, editMiscTable, deleteMiscTable }) => {
+    const { themeMode } = useAppTheme()
+    const isDark = themeMode === 'dark'
+    const textPrimary = isDark ? 'rgba(255,255,255,0.88)' : '#1a1400'
+    const textMuted = isDark ? 'rgba(255,255,255,0.45)' : '#6b7280'
+
+    const thCell = {
+        backgroundColor: 'rgba(201,162,39,0.14)',
+        color: textMuted,
+        fontWeight: 700,
+        fontSize: '0.8rem',
+        letterSpacing: '0.07em',
+        textTransform: 'uppercase',
+        fontFamily: 'inherit',
+        padding: '0.75rem 1rem',
+        borderBottom: '2px solid rgba(201,162,39,0.3)',
+    }
+
+    const tdCell = {
+        fontFamily: 'inherit',
+        color: textPrimary,
+        padding: '0.875rem 1rem',
+        borderBottom: `1px solid ${isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)'}`,
+        fontSize: '1rem',
+    }
+
     return (
         <div className="misc-table-section">
             <div className="misc-table-header">

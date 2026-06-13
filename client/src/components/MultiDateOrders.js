@@ -146,7 +146,7 @@ export default function MultiDateOrders() {
         console.log('inside handleInput index,date, orderType:', index, date, orderType)
         console.log(`DDDDD -> orderDates[index][orderType][${type}]`, orderDates[index][date][orderType][type])
 
-        if (Number(orderDates[index][date][orderType][type]) === NaN &&
+        if (isNaN(Number(orderDates[index][date][orderType][type])) &&
             orderDates[index][date][orderType][type] != null) {
             orderDates[index][date][orderType][type] = Number(e.target.value)
         } else {
@@ -177,7 +177,7 @@ export default function MultiDateOrders() {
                             value={values}
                             format="DD/MM/YYYY"
                             plugins={[
-                                <DatePanel />]}
+                                <DatePanel key="date-panel" />]}
                             onChange={selectedDates}
                         />
                         {/* {orderDates[0]['2022/07/06'][orderType].items[0].name} */}
@@ -251,9 +251,9 @@ export default function MultiDateOrders() {
                                                         Notes<input type="text" onChange={(e) => { handleInput(e, i, date, orderType, "notes") }} value={orderDates[i][date][orderType]['notes']} /><br />
 
                                                         <input type="checkbox" id="homedelivery" name="homedelivery" value="homedelivery" checked={orderDates[i][date][orderType]['homedelivery']} onChange={() => handleCheckboxChange(i, date, orderType, "homedelivery")} />
-                                                        <label for="homedelivery">Home delivery</label><br />
+                                                        <label htmlFor="homedelivery">Home delivery</label><br />
                                                         <input type="checkbox" id="service" name="service" value="service" checked={orderDates[i][date][orderType]['service']} onChange={() => handleCheckboxChange(i, date, orderType, "service")} />
-                                                        <label for="service">Service</label><br /><br />
+                                                        <label htmlFor="service">Service</label><br /><br />
                                                     </h2>
                                                 </div>
                                             )}

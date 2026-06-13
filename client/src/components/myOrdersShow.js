@@ -202,7 +202,7 @@ export default function MyOrdersShow() {
                   <div>
                     <p className="mos__feedback-done-title">Feedback submitted — thank you!</p>
                     {feedbackNote && (
-                      <p className="mos__feedback-note-display">"{feedbackNote}"</p>
+                      <p className="mos__feedback-note-display">&ldquo;{feedbackNote}&rdquo;</p>
                     )}
                   </div>
                 </div>

@@ -49,7 +49,7 @@ const BusinessAnalyzer = () => {
                 setIncomeItems(data.income || [])
                 setExpenseItems(data.expense || [])
                 setDirty(true)
-            } catch (e) { }
+            } catch (_e) { /* file read cancelled or unsupported */ }
         }
     }, [])
 

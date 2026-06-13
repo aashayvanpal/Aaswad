@@ -201,7 +201,7 @@ const MultiOrderShow = () => {
                                             {slot.numberOfPeople} guests
                                         </Typography>
                                     )}
-                                    {slot.notes && <Typography sx={{ fontSize: '0.82rem', color: textMuted, fontStyle: 'italic' }}>"{slot.notes}"</Typography>}
+                                    {slot.notes && <Typography sx={{ fontSize: '0.82rem', color: textMuted, fontStyle: 'italic' }}>&ldquo;{slot.notes}&rdquo;</Typography>}
                                 </Stack>
 
                                 <TableContainer>

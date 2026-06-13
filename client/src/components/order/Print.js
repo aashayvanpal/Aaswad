@@ -47,7 +47,7 @@ const OrderPrint = () => {
                         {
                             items.map((item, i) => {
                                 return (
-                                    <tr>
+                                    <tr key={i}>
                                         <td className='td-style'>{i + 1}</td>
                                         <td className='td-style print-item-name-cell'>{item.name}</td>
                                         <td className='td-style'>{item.quantity} {item.measured}.</td>

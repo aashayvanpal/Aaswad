@@ -73,7 +73,7 @@ Everything else depends on this. Auth, scoping, reusable patterns.
 |---|---|---|---|
 | 3.1 | Professional bill design (NOT AI-generated look) | ✅ | Framed gold/cream catering design, `buildBill.js`; two kinds (itemized + per-plate) |
 | 3.2 | Bill preview before print/send | ✅ | `BillPreviewDialog` — WYSIWYG iframe of the literal PDF |
-| 3.3 | WhatsApp bill generation | 🟡 | Web Share API (real PDF) + `wa.me` fallback wired; confirm on a real phone |
+| 3.3 | WhatsApp bill generation | 🟡 | Web Share API (real PDF) + `wa.me` fallback; `VITE_WHATSAPP_NUMBER` env var added as fallback number; confirm on a real phone |
 | 3.4 | Bill correctly shows items, transport, misc, advance, totals | ✅ | Reads persisted `order.amount`; conditional rows |
 
 ---
@@ -101,9 +101,9 @@ Everything else depends on this. Auth, scoping, reusable patterns.
 | 5.3 | Customer detail page shows all orders filtered to that customer | ✅ | ViewCustomer.js filters by `customer.customerId` |
 | 5.4 | Clicking an order in customer view → `/orders/:id` | ✅ | Table row click navigates |
 | 5.5 | Customer time/history view | ✅ | Order table in ViewCustomer |
-| 5.6 | Search customer by address | ⬜ | |
-| 5.7 | Embedded OpenStreetMap on delivery address | ⬜ | No API key needed |
-| 5.8 | Multi-order also creates/links customer record | ⬜ | Cross-cuts Group 6 |
+| 5.6 | Search customer by address | ✅ | DisplayCustomers.js filter extended to match address values |
+| 5.7 | Embedded OpenStreetMap on delivery address | ✅ | Google Maps iframe + Google Maps + OSM buttons in ViewCustomer.js |
+| 5.8 | Any order creation auto-creates/links customer record | ✅ | `models/utils/autoLinkCustomer.js` — wired into approveController, multiOrderController, eventOrderController |
 
 ---
 
@@ -128,11 +128,11 @@ Cross-cutting — done alongside other groups + a final sweep.
 
 | # | Feature | Status | Notes |
 |---|---|---|---|
-| 7.1 | Full dark/light theme audit (every page, no hardcoded hex) | ⬜ | |
-| 7.2 | Mobile responsiveness — every page (tables → cards on xs/sm) | ⬜ | |
+| 7.1 | Full dark/light theme audit (every page, no hardcoded hex) | 🟡 | Header, UserButton, HDToolTip, ServiceToolTip, TransportTable, MiscTable, Show.js fixed; ongoing sweep needed |
+| 7.2 | Mobile responsiveness — every page (tables → cards on xs/sm) | 🟡 | order/Show.js items table done; ViewCustomer orders table pending; multi/event order pages pending |
 | 7.3 | Layout & font family fixes | 🟡 | Cormorant + DM Sans done; audit ongoing |
 | 7.4 | RTK Query caching tuned (`keepUnusedDataFor`, invalidation tags) | ⬜ | After all APIs migrated |
-| 7.5 | `/signin` full-page background fix | ⬜ | |
+| 7.5 | `/signin` full-page background fix | ✅ | Complete SCSS rewrite — dark bg, gold card, proper inputs |
 
 ---
 
@@ -167,7 +167,7 @@ Cross-cutting — done alongside other groups + a final sweep.
 | 9.16 | User profile image at top right | ⬜ | |
 | 9.17 | About us page (read-only) | ⬜ | |
 | 9.18 | Dockerize application | ⬜ | After app stable |
-| 9.19 | `<a href="tel:...">` and `<a href="mailto:...">` on `/contact` | ⬜ | Quick win |
+| 9.19 | `<a href="tel:...">` and `<a href="mailto:...">` on `/contact` | ✅ | Already present in Contact.tsx INFO_CARDS |
 
 ---
 

@@ -156,8 +156,8 @@ const ActionBtn = ({ title, onClick, icon, color, hoverColor }) => (
     </Tooltip>
 )
 
-// Mobile card
-const OrderCard = memo(({ item, i, accent, selectMode, isSelected, onSelect, note, isDark,
+// Mobile card — displayName needed for memo() wrappers
+const OrderCard = memo(function OrderCard({ item, i, accent, selectMode, isSelected, onSelect, note, isDark,
     onEdit, onReorder, onApprove, onComplete, onDelete }) => (
     <Box sx={{
         mb: 1.5,
@@ -739,7 +739,7 @@ const OrderList = () => {
 
 // ── Module-level sub-components (must not be defined inside OrderList) ────────
 
-const OrderRow = memo(({ item, i, accent, showSelect, isDark, isSelected, onSelect,
+const OrderRow = memo(function OrderRow({ item, i, accent, showSelect, isDark, isSelected, onSelect,
     onEdit, onReorder, onApprove, onComplete, onDelete }) => (
     <TableRow sx={{
         transition: 'background 0.15s',

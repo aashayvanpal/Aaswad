@@ -89,28 +89,28 @@ const MultiOrderPrintDelivery = () => {
                                 <td className='td-style'>
                                     {
                                         Object.keys(order.orderDates[index][date]).map(orderType =>
-                                            <div>{orderType}</div>
+                                            <div key={orderType}>{orderType}</div>
                                         )
                                     }
                                 </td>
                                 <td className='td-style' >
                                     {
                                         Object.keys(order.orderDates[index][date]).map(orderType =>
-                                            <div>{order.orderDates[index][date][orderType].numberOfPeople} person<br /></div>
+                                            <div key={orderType}>{order.orderDates[index][date][orderType].numberOfPeople} person<br /></div>
                                         )
                                     } 
                                 </td>
                                 <td className='td-style'>
                                     {
                                         Object.keys(order.orderDates[index][date]).map(orderType =>
-                                            <div>&#x20B9;{order.orderDates[index][date][orderType].rate}/-<br /></div>
+                                            <div key={orderType}>&#x20B9;{order.orderDates[index][date][orderType].rate}/-<br /></div>
                                         )
                                     }
                                 </td>
                                 <td className='td-style'>
                                     {
                                         Object.keys(order.orderDates[index][date]).map(orderType =>
-                                            <div>
+                                            <div key={orderType}>
                                                 &#x20B9;{order.orderDates[index][date][orderType].amount}/- <br />
                                             </div>
                                         )

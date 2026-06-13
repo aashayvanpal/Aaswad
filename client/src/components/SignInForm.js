@@ -76,7 +76,7 @@ const SignInForm = () => {
             </div>
           </form>
           <h3 id="already-have-account">
-            Don't have an account? <Link to="/register">Sign Up</Link>
+            Don&apos;t have an account? <Link to="/register">Sign Up</Link>
           </h3>
         </div>
       </div>

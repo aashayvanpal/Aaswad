@@ -243,17 +243,17 @@ const CustomerForm = (props) => {
                 const phoneNumbers = [...DBPhoneNumber, { [phoneKey]: customer.phoneNumber.toString() }]
                 const addressKey = prompt('Save this address as?')
                 const addr = [...DBAddress, { [addressKey]: customer.address }]
-                try { await updateCustomer(foundCustomer._id, { ...foundCustomer, phoneNumber: phoneNumbers, address: addr }) } catch { }
+                try { await updateCustomer(foundCustomer._id, { ...foundCustomer, phoneNumber: phoneNumbers, address: addr }) } catch (_e) { console.error('[Form] updateCustomer phone+addr', _e) }
             } else {
                 if (isNewNumber) {
                     const key = prompt('Save this number as?')
                     const phoneNumbers = [...DBPhoneNumber, { [key]: customer.phoneNumber.toString() }]
-                    try { await updateCustomer(foundCustomer._id, { ...foundCustomer, phoneNumber: phoneNumbers }) } catch { }
+                    try { await updateCustomer(foundCustomer._id, { ...foundCustomer, phoneNumber: phoneNumbers }) } catch (_e) { console.error('[Form] updateCustomer phone', _e) }
                 }
                 if (isNewAddress) {
                     const key = prompt('Save this address as?')
                     const addr = [...DBAddress, { [key]: customer.address }]
-                    try { await updateCustomer(foundCustomer._id, { ...foundCustomer, address: addr }) } catch { }
+                    try { await updateCustomer(foundCustomer._id, { ...foundCustomer, address: addr }) } catch (_e) { console.error('[Form] updateCustomer addr', _e) }
                 }
             }
         } else {

@@ -1,4 +1,5 @@
 const MultiOrder = require('../../../models/multiOrder.js')
+const autoLinkCustomer = require('../../../models/utils/autoLinkCustomer.js')
 
 function sendError (res, err, ctx) {
     console.error(`[MultiOrderController:${ctx}]`, err)
@@ -10,6 +11,7 @@ module.exports.createMultiOrder = async (req, res) => {
     try {
         const order = await new MultiOrder(req.body).save()
         res.status(201).json(order)
+        autoLinkCustomer(order.customer)  // fire-and-forget
     } catch (err) { sendError(res, err, 'create') }
 }
 

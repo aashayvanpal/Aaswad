@@ -545,7 +545,7 @@ export default function MultiDateOrderForm() {
                     multiple
                     value={dates}
                     onChange={vals => setDates(vals || [])}
-                    plugins={[<DatePanel />]}
+                    plugins={[<DatePanel key="date-panel" />]}
                     style={{ fontSize: '14px' }}
                 />
                 {dates.length > 0 && (

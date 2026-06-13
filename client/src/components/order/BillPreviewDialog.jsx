@@ -67,7 +67,9 @@ export default function BillPreviewDialog({ open, onClose, order, variant = 'ite
         const doc = docRef.current
         if (!doc) return
         const mobile = String(order.customer?.phoneNumber || '').replace(/\D/g, '')
-        const waNumber = mobile.length === 10 ? `91${mobile}` : mobile
+        const waNumber = mobile.length >= 10
+            ? (mobile.length === 10 ? `91${mobile}` : mobile)
+            : (import.meta.env.VITE_WHATSAPP_NUMBER || '')
         const total = order.amount?.total ?? 0
         const text = `Namaste ${order.customer?.fullName || ''}, here is your estimate from Aaswad Caterers. Total: Rs. ${Number(total).toLocaleString('en-IN')}. Thank you!`
 

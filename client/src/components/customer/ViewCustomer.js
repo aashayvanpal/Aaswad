@@ -3,12 +3,14 @@ import { useParams, Link, useNavigate } from 'react-router-dom'
 import {
     Box, Typography, Stack, Chip, Divider, IconButton,
     Tooltip, CircularProgress, Alert, Table, TableBody,
-    TableCell, TableContainer, TableHead, TableRow, Paper,
+    TableCell, TableContainer, TableHead, TableRow, Button,
 } from '@mui/material'
 import ArrowBackIcon from '@mui/icons-material/ArrowBack'
 import EditIcon from '@mui/icons-material/Edit'
 import PhoneIcon from '@mui/icons-material/Phone'
 import LocationOnIcon from '@mui/icons-material/LocationOn'
+import OpenInNewIcon from '@mui/icons-material/OpenInNew'
+import MapIcon from '@mui/icons-material/Map'
 import { alpha } from '@mui/material/styles'
 import { useGetCustomerQuery } from '../../store/services/customersApi'
 import { useGetOrdersQuery } from '../../store/services/ordersApi'
@@ -134,6 +136,58 @@ const ViewCustomer = () => {
                         </Box>
                     )}
 
+                    {/* Delivery map — show for first address */}
+                    {addresses.length > 0 && (() => {
+                        const firstAddr = addresses[0]
+                        const addrVal = firstAddr[Object.keys(firstAddr)[0]]
+                        const encoded = encodeURIComponent(addrVal)
+                        const gmapsEmbed = `https://maps.google.com/maps?q=${encoded}&output=embed`
+                        const gmapsLink = `https://www.google.com/maps/search/?api=1&query=${encoded}`
+                        const osmLink = `https://www.openstreetmap.org/search?query=${encoded}`
+                        return (
+                            <Box sx={{ mt: 2 }}>
+                                <Typography sx={{ fontSize: '0.8rem', color: textMuted, fontWeight: 600, mb: 1, display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                                    <MapIcon sx={{ fontSize: '0.9rem' }} /> Delivery Map
+                                </Typography>
+                                <Box sx={{ borderRadius: 2, overflow: 'hidden', border: `1px solid ${border}`, mb: 1 }}>
+                                    <iframe
+                                        title="Delivery address map"
+                                        src={gmapsEmbed}
+                                        width="100%"
+                                        height="220"
+                                        style={{ display: 'block', border: 0 }}
+                                        loading="lazy"
+                                        referrerPolicy="no-referrer-when-downgrade"
+                                    />
+                                </Box>
+                                <Stack direction="row" spacing={1}>
+                                    <Button
+                                        size="small"
+                                        variant="outlined"
+                                        href={gmapsLink}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        endIcon={<OpenInNewIcon sx={{ fontSize: '0.85rem !important' }} />}
+                                        sx={{ fontSize: '0.78rem', borderColor: border, color: textMuted, '&:hover': { borderColor: GOLD, color: GOLD } }}
+                                    >
+                                        Google Maps
+                                    </Button>
+                                    <Button
+                                        size="small"
+                                        variant="outlined"
+                                        href={osmLink}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        endIcon={<OpenInNewIcon sx={{ fontSize: '0.85rem !important' }} />}
+                                        sx={{ fontSize: '0.78rem', borderColor: border, color: textMuted, '&:hover': { borderColor: GOLD, color: GOLD } }}
+                                    >
+                                        OpenStreetMap
+                                    </Button>
+                                </Stack>
+                            </Box>
+                        )
+                    })()}
+
                     {/* Other details */}
                     <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 2, mt: 1 }}>
                         {customer.birthday && <Box><Typography sx={{ fontSize: '0.75rem', color: textMuted, fontWeight: 600 }}>Birthday</Typography><Typography sx={{ fontSize: '0.88rem', color: textPrimary }}>{customer.birthday}</Typography></Box>}
@@ -156,39 +210,77 @@ const ViewCustomer = () => {
                             <Typography sx={{ color: textMuted }}>No orders found for this customer.</Typography>
                         </Box>
                     ) : (
-                        <TableContainer>
-                            <Table size="small">
-                                <TableHead>
-                                    <TableRow>
-                                        {['Event', 'Date', 'Total', 'Status'].map(h => (
-                                            <TableCell key={h} sx={{ color: textMuted, fontSize: '0.78rem', fontWeight: 700, borderColor: border }}>{h}</TableCell>
-                                        ))}
-                                    </TableRow>
-                                </TableHead>
-                                <TableBody>
-                                    {customerOrders.map(order => (
-                                        <TableRow key={order._id} hover sx={{ cursor: 'pointer' }} onClick={() => navigate(`/orders/${order._id}`)}>
-                                            <TableCell sx={{ color: textPrimary, borderColor: border, fontSize: '0.88rem' }}>
+                        <>
+                            {/* Mobile cards — xs/sm */}
+                            <Stack spacing={1} sx={{ display: { xs: 'flex', md: 'none' }, p: 1.5 }}>
+                                {customerOrders.map(order => (
+                                    <Box
+                                        key={order._id}
+                                        onClick={() => navigate(`/orders/${order._id}`)}
+                                        sx={{
+                                            border: `1px solid ${border}`, borderRadius: 2, p: 1.5,
+                                            cursor: 'pointer',
+                                            '&:hover': { borderColor: GOLD, bgcolor: alpha(GOLD, 0.04) },
+                                            transition: 'all 0.15s',
+                                        }}
+                                    >
+                                        <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'flex-start', mb: 0.5 }}>
+                                            <Typography sx={{ fontWeight: 600, color: textPrimary, fontSize: '0.9rem', flex: 1 }}>
                                                 {order.customer?.eventName || '—'}
-                                            </TableCell>
-                                            <TableCell sx={{ color: textMuted, borderColor: border, fontSize: '0.82rem' }}>
-                                                {formatDate(order.customer?.eventDate)}
-                                            </TableCell>
-                                            <TableCell sx={{ color: GOLD, borderColor: border, fontWeight: 700, fontSize: '0.88rem' }}>
+                                            </Typography>
+                                            <Typography sx={{ fontWeight: 700, color: GOLD, fontSize: '0.9rem', ml: 1 }}>
                                                 ₹{(order.amount?.total || 0).toLocaleString('en-IN')}
-                                            </TableCell>
-                                            <TableCell sx={{ borderColor: border }}>
-                                                <Chip label={order.status} size="small" sx={{
-                                                    bgcolor: alpha(statusColor[order.status] || '#888', 0.15),
-                                                    color: statusColor[order.status] || textMuted,
-                                                    fontWeight: 600, fontSize: '0.72rem', textTransform: 'capitalize',
-                                                }} />
-                                            </TableCell>
+                                            </Typography>
+                                        </Stack>
+                                        <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
+                                            <Typography sx={{ fontSize: '0.78rem', color: textMuted }}>
+                                                {formatDate(order.customer?.eventDate)}
+                                            </Typography>
+                                            <Chip label={order.status} size="small" sx={{
+                                                bgcolor: alpha(statusColor[order.status] || '#888', 0.15),
+                                                color: statusColor[order.status] || textMuted,
+                                                fontWeight: 600, fontSize: '0.68rem', textTransform: 'capitalize',
+                                            }} />
+                                        </Stack>
+                                    </Box>
+                                ))}
+                            </Stack>
+
+                            {/* Desktop table — md+ */}
+                            <TableContainer sx={{ display: { xs: 'none', md: 'block' } }}>
+                                <Table size="small">
+                                    <TableHead>
+                                        <TableRow>
+                                            {['Event', 'Date', 'Total', 'Status'].map(h => (
+                                                <TableCell key={h} sx={{ color: textMuted, fontSize: '0.78rem', fontWeight: 700, borderColor: border }}>{h}</TableCell>
+                                            ))}
                                         </TableRow>
-                                    ))}
-                                </TableBody>
-                            </Table>
-                        </TableContainer>
+                                    </TableHead>
+                                    <TableBody>
+                                        {customerOrders.map(order => (
+                                            <TableRow key={order._id} hover sx={{ cursor: 'pointer' }} onClick={() => navigate(`/orders/${order._id}`)}>
+                                                <TableCell sx={{ color: textPrimary, borderColor: border, fontSize: '0.88rem' }}>
+                                                    {order.customer?.eventName || '—'}
+                                                </TableCell>
+                                                <TableCell sx={{ color: textMuted, borderColor: border, fontSize: '0.82rem' }}>
+                                                    {formatDate(order.customer?.eventDate)}
+                                                </TableCell>
+                                                <TableCell sx={{ color: GOLD, borderColor: border, fontWeight: 700, fontSize: '0.88rem' }}>
+                                                    ₹{(order.amount?.total || 0).toLocaleString('en-IN')}
+                                                </TableCell>
+                                                <TableCell sx={{ borderColor: border }}>
+                                                    <Chip label={order.status} size="small" sx={{
+                                                        bgcolor: alpha(statusColor[order.status] || '#888', 0.15),
+                                                        color: statusColor[order.status] || textMuted,
+                                                        fontWeight: 600, fontSize: '0.72rem', textTransform: 'capitalize',
+                                                    }} />
+                                                </TableCell>
+                                            </TableRow>
+                                        ))}
+                                    </TableBody>
+                                </Table>
+                            </TableContainer>
+                        </>
                     )}
                 </Box>
             </Box>

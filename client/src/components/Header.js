@@ -6,14 +6,17 @@ import logo from '../images/aaswad-logo.svg'
 import './Header.scss'
 import UserOptions from './UserOptions.js'
 import { Link } from 'react-router-dom'
+import { useAppTheme } from '../context/ThemeContext'
 
 export default function Header() {
+    const { themeMode } = useAppTheme()
+    const isDark = themeMode === 'dark'
     return (
         <AppBar
             position="sticky"
             elevation={0}
             sx={{
-                bgcolor: '#1a1400',
+                bgcolor: isDark ? '#1a1400' : '#ffffff',
                 borderBottom: '2px solid #C9A227',
             }}
         >

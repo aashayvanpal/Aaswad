@@ -1,4 +1,5 @@
 const Order = require('../../../models/order.js')
+const autoLinkCustomer = require('../../../models/utils/autoLinkCustomer.js')
 
 function sendError (res, err, ctx) {
     console.error(`[ApproveController:${ctx}]`, err)
@@ -14,6 +15,7 @@ module.exports.createApprove = async (req, res) => {
     try {
         const order = await new Order(req.body).save()
         res.status(201).json(order)
+        autoLinkCustomer(order.customer)  // fire-and-forget
     } catch (err) {
         sendError(res, err, 'createApprove')
     }

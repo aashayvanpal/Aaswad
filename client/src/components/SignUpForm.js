@@ -173,7 +173,7 @@ const SignUpForm = () => {
 
                 <div className="signup-form-center">
                     <input type="checkbox" id="caterer" name="isCaterer" onChange={handleCheckboxChange} checked={isCaterer} />
-                    <label className="signup-caterer-label" htmlFor="caterer" > I'm Caterer</label>
+                    <label className="signup-caterer-label" htmlFor="caterer"> I&apos;m Caterer</label>
                 </div>
                 <br />
                 <div id="create-account-wrapper">
