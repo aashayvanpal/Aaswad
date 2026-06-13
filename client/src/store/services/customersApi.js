@@ -12,7 +12,7 @@ export const customersApi = createApi({
         },
     }),
     tagTypes: ['Customer'],
-    keepUnusedDataFor: 120,
+    keepUnusedDataFor: 300,
     refetchOnFocus: true,
     refetchOnReconnect: true,
     endpoints: (builder) => ({

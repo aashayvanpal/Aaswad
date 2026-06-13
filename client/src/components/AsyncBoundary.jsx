@@ -1,31 +1,14 @@
-import React from 'react'
+import React, { useRef } from 'react'
 import { Box, CircularProgress, Alert, Fade } from '@mui/material'
 
 /**
  * Reusable loading / error wrapper for any API-driven view.
  *
- * Pass either RTK Query state directly (`isLoading` / `isError` / `error`)
- * or raw flags. While loading, shows a centered spinner. On error, shows
- * a dismissible MUI Alert. On success, fades the children in.
+ * - Cached data (isLoading=false on mount): renders immediately, no animation.
+ * - Network fetch (isLoading=true on mount → false): fades content in after spinner.
  *
- * Usage:
- *   const { data, isLoading, isError, error } = useGetOrdersQuery()
- *
- *   <AsyncBoundary isLoading={isLoading} isError={isError} error={error}>
- *     <OrderList orders={data} />
- *   </AsyncBoundary>
- *
- * For axios:
- *   const [state, setState] = useState({ loading: true, error: null, data: null })
- *   useEffect(() => {
- *     axios.get('/api/something')
- *       .then(res => setState({ loading: false, error: null, data: res.data }))
- *       .catch(err => setState({ loading: false, error: err, data: null }))
- *   }, [])
- *
- *   <AsyncBoundary isLoading={state.loading} isError={Boolean(state.error)} error={state.error}>
- *     ...
- *   </AsyncBoundary>
+ * This distinction is critical for perceived performance — RTK cached navigations
+ * should feel instant, not delayed by a fade-in.
  */
 export default function AsyncBoundary ({
     isLoading,
@@ -35,16 +18,14 @@ export default function AsyncBoundary ({
     loadingHeight = 240,
     children
 }) {
+    // Track whether a loading spinner was actually shown this mount.
+    // useRef so it persists across re-renders without causing extra renders.
+    const didShowSpinner = useRef(isLoading)
+    if (isLoading) didShowSpinner.current = true
+
     if (isLoading) {
         return (
-            <Box
-                sx={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    minHeight: loadingHeight
-                }}
-            >
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: loadingHeight }}>
                 <CircularProgress sx={{ color: '#C9A227' }} />
             </Box>
         )
@@ -67,7 +48,7 @@ export default function AsyncBoundary ({
                             py: 0.5,
                             borderRadius: 1,
                             cursor: 'pointer',
-                            fontFamily: 'inherit'
+                            fontFamily: 'inherit',
                         }}
                     >
                         Retry
@@ -80,9 +61,15 @@ export default function AsyncBoundary ({
         )
     }
 
-    return (
-        <Fade in timeout={300}>
-            <Box>{children}</Box>
-        </Fade>
-    )
+    // Only animate if a spinner was shown — i.e. data came from the network.
+    // Cached data renders immediately with no delay.
+    if (didShowSpinner.current) {
+        return (
+            <Fade in timeout={250}>
+                <Box>{children}</Box>
+            </Fade>
+        )
+    }
+
+    return <>{children}</>
 }
