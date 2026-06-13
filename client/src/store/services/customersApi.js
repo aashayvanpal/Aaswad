@@ -12,6 +12,9 @@ export const customersApi = createApi({
         },
     }),
     tagTypes: ['Customer'],
+    keepUnusedDataFor: 120,
+    refetchOnFocus: true,
+    refetchOnReconnect: true,
     endpoints: (builder) => ({
         getCustomers: builder.query({
             query: () => 'customers',

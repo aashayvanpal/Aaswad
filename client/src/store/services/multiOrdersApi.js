@@ -12,6 +12,9 @@ export const multiOrdersApi = createApi({
         },
     }),
     tagTypes: ['MultiOrder'],
+    keepUnusedDataFor: 60,
+    refetchOnFocus: true,
+    refetchOnReconnect: true,
     endpoints: (builder) => ({
         getMultiOrders: builder.query({
             query: () => 'multiOrders',

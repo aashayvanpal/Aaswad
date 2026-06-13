@@ -1,4 +1,5 @@
 import { configureStore, combineReducers } from '@reduxjs/toolkit'
+import { setupListeners } from '@reduxjs/toolkit/query'
 import {
     persistStore,
     persistReducer,
@@ -37,3 +38,6 @@ export const store = configureStore({
 })
 
 export const persistor = persistStore(store)
+
+// Enables refetchOnFocus and refetchOnReconnect across all RTK Query services
+setupListeners(store.dispatch)

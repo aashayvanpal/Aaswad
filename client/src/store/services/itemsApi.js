@@ -12,6 +12,8 @@ export const itemsApi = createApi({
         },
     }),
     tagTypes: ['Item'],
+    keepUnusedDataFor: 300,
+    refetchOnReconnect: true,
     endpoints: (builder) => ({
         getItems: builder.query({
             query: () => 'api/items',

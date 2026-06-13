@@ -12,6 +12,9 @@ export const ordersApi = createApi({
         },
     }),
     tagTypes: ['Order'],
+    keepUnusedDataFor: 60,
+    refetchOnFocus: true,
+    refetchOnReconnect: true,
     endpoints: (builder) => ({
         getOrders: builder.query({
             query: () => 'api/orders',
