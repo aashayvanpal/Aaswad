@@ -1,16 +1,9 @@
-import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react'
-import { BASE_URL } from '../../config/main.client.js'
+import { createApi } from '@reduxjs/toolkit/query/react'
+import { baseQueryWithRetry } from '../baseQuery.js'
 
 export const accountApi = createApi({
     reducerPath: 'accountApi',
-    baseQuery: fetchBaseQuery({
-        baseUrl: BASE_URL || '/',
-        prepareHeaders: (headers) => {
-            const token = localStorage.getItem('token')
-            if (token) headers.set('x-auth', token)
-            return headers
-        },
-    }),
+    baseQuery: baseQueryWithRetry,
     tagTypes: ['Account'],
     // User info never changes during a session — cache for 10 minutes.
     // This prevents /account from being called on every component mount.

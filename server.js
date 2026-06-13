@@ -76,6 +76,9 @@ const PORT = process.env.PORT || 5001 // Deployment Step 1
 app.use(compression())
 app.use(cors())
 
+// Health check — used by wait-on in dev to know when server is ready
+app.get('/health', (req, res) => res.json({ ok: true }))
+
 // Data parsing
 app.use(express.json())
 app.use(express.urlencoded({ extended: false }))

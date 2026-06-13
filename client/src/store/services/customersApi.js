@@ -1,16 +1,9 @@
-import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react'
-import { BASE_URL } from '../../config/main.client.js'
+import { createApi } from '@reduxjs/toolkit/query/react'
+import { baseQueryWithRetry } from '../baseQuery.js'
 
 export const customersApi = createApi({
     reducerPath: 'customersApi',
-    baseQuery: fetchBaseQuery({
-        baseUrl: BASE_URL || '/',
-        prepareHeaders: (headers) => {
-            const token = localStorage.getItem('token')
-            if (token) headers.set('x-auth', token)
-            return headers
-        },
-    }),
+    baseQuery: baseQueryWithRetry,
     tagTypes: ['Customer'],
     keepUnusedDataFor: 300,
     refetchOnReconnect: true,

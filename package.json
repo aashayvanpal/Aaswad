@@ -10,7 +10,7 @@
     "heroku-postbuild": "npm run install-client && npm run build",
     "start": "node server.js",
     "client": "cd client && npm start",
-    "dev": "concurrently -n 'server,client' -c 'red,green' \"nodemon server.js\" \"npm run client\""
+    "dev": "concurrently -n 'server,client' -c 'red,green' \"nodemon\" \"wait-on http://localhost:5001/health && npm run client\""
   },
   "keywords": [],
   "author": "",
@@ -48,6 +48,7 @@
     "@types/node": "^25.9.1",
     "@types/nodemailer": "^8.0.0",
     "ts-node": "^10.9.2",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "wait-on": "^9.0.10"
   }
 }

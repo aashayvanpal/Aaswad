@@ -1,5 +1,6 @@
 {
-  "ext": "js,ts,json",
+  "watch": ["server.js", "models/", "client/src/controllers/", "client/src/middlewares/", "client/src/config/routes.js", "client/src/config/database.js"],
+  "ext": "js,json",
   "ignore": ["client/"],
-  "exec": "ts-node server.js"
+  "exec": "node server.js"
 }
