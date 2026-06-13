@@ -1,0 +1,114 @@
+Frontend
+-Backup/restore feature of my complete db basically 
+-From order remove items extra fields (description, etc) - everything order related is same having extra data(event, multidate order etc) , minimize this .i will tell you exactly on this 
+-Bill should not look like AI it has to be designed professionally Bill should have preview featureWhatsApp bill generation feature 
+-Caching where ever needed on all pages! 
+-Reorder feature -> should select all items and also allow me to edit the order Backup/restore current data - everything order, items, contacts, customers etc. Address to show map locationMobile responsiveness on all pages Add/edit items the lunch, bug fixSelection customer can show the order history on same page ,clicking on it should take me there 
+-Event orders,muti date orders integration -> i want you to go through the flows and i want a suggestion from you how we can solve this
+-Adding base route const="/" to make deployments easy 
+-Report generation in dashboard (can be done later)
+-All pages must be made responsive
+-items related:
+  /items page redesign completely
+  CRUD operations items to be fixed completely 
+  Admin feature:add clear button on /items
+  Admin feature: sort all items in /items
+-/qurries section , display customer qurries complete feature is to be reviewd and fixed 
+-create a function getUserDetails to make api call reusable ,check if this is present in code already . the reuse part should be checked also 
+-mobile number validation in /request page , keep this validation reusable
+-Amount calculation logical error solve , storing in db not showing from frontend(my approach is wrong here)
+-Authentication : If not logged in , redirect to Login page
+-Authentication check to individual paths (/menu,/orders etc) 
+-show only the logged in user's(Caterer's) items , menus , orders etc.(i will tell you about this feature when we are working on this)
+-Add a filter to get orders between 2 dates
+-Dashboard creation - graphs , profits ,incomes (this is a complete page , i will tell you what to do when we are working on this feature)
+-Feature testing so that we dont break any features built and we are able to catch things easily both frontend and backend
+-axios instance to all apis
+-important fix: admin : saving the total of the order in database and retrieving it (it should not calculate in react) 
+-Search Customer by Address
+-In customer view itself add all the orders filtered to that customer, Create Time history
+-CURD orders
+-Fix layout,Font family fixes everywhere needed
+-CRUD items
+-Bills fixing
+-Theme fix 
+-CRUD Multiorders
+-CRUD Event orders
+-CRUD Customers
+
+Backend:
+All api call optimizations
+Dockerize this application
+Menu card generator (currently it is html) Awesome catering type animations 
+
+
+Low priority:
+-Download menu card pdf file (add to database)
+-Add a backup reminder after every 1 month
+
+-Emailing System:
+    Creating new account welcome email 
+    Order placed email
+    Admin notification :New Order recieved email
+    Order has been approved and billing estimation
+    Order has been rejected
+    Order has been Completed 
+    Bill 
+    Account deletion
+    Forgot password and edit functionality
+
+-user profile image can be shown at top right
+-About us page - a complete read only page
+-Add tool tips for - how it works (i will tell you once we have the final cut of this project , last step of project)
+-add the customer querry from the contact us page -(any user "Send a Message" from contact us page make api call and this should be visible in querries ) - we will discuss this feature clearly.querry CRUD.querry Validation
+-to check on /contact page:
+    HTML5 Link that dials the number:<a href="tel:9742814239">Call us</a>
+    HTML5 Link that runs email to <a href="mailto:example@example.com">Send email</a>
+-task : Download all the images and place in /public/images , remove all images from /src/images and move to /public/images (do not do just a reminder for me only)
+
+-/signin
+    /signin fix the background (make it full page)
+    /signin make 3 options to buy a caterer account
+-/signup page
+-customer feedback when added to an order matching with order id can show up in the orders/:id page (i will tell you on this)
+-when internet is lost , keeping data and updating when internet is back up(we can discuss on this feature)
+-> Calculating ingredients for number of people for selected items in the order (break into multiple steps. we shuold discuss on this feature) 
+-Future update: Seasonal Booking for deals : example:modak ,set status like whatsapp(to be discussed)
+-Multi order should also create customer record (same as the single order) if found and not found
+-Order cancellation for user
+    notify admin order is cancelled
+    Order cannot be cancelled after a certain period of time 
+
+
+Advanced enhancements:
+Learning:Map live update tracking details Google maps key i have generated
+Sms integration for updates microservice WhatsApp integration for updates microservice 
+Payment gateway - request money from WhatsApp (with bill integration) 
+AI rags to find oderAI recommendation systemRaw material usage metrics(low priority)
+WhatsApp ai bot Voice agent Marathi language +english Ai integration
+targeting customers by sales
+
+
+
+-----------------------
+Overview of application: this application is a catering application which will be used by me (Admin + caterer) and customers (in the future). I am planning to monitize this application so it has to be professional in every way possible . the theme should be primium looking and standard design patterns to be used 
+
+component design:
+use typescript ,scss
+create utils when you think we can reuse functions 
+
+
+for api calls i want the same look and fell :
+hitting api call ,component should be in loading state with loader
+on success fade in the component naturally looking animation (reuse this animation to all)
+on error display proper error message 
+
+Caching layer whenever necessary to be applied .when things are edited ,it should fetch the data robustly 
+
+
+all Orders workflow should be done again - the structure should be optimized for scalability
+backend also all api routes should be optimized 
+
+i have given you my feature list , i want you to group them properly ,some features might have been repeated so just check and group them .i am here to guide you for all the feature requirements , you are a super experienced fullstack developer helping me build this application and taking it to the next level with AI enrichments .We will go through each of the requirements step by step and i will tell you exactly what to do.I already have a lot of data stored in the database so i want ideas from you how we can preserve this legacy data and start new. This application has lots of features and there are bugs which i want to resolve and have the perfect robust system smooth for me to manage everything.We are going to tackle lots of problems and solve everything in the way.if you have more suggestions on this application ask me and i will tell you if i need the feature or not got it ?
+we will divide the work and you can let me know when i can start new sessions to solve the problems 
+First now i need the Feature List properly done and assessed if you require me to change to a better modal let me know . first we get out configurations and setting correctly done .i want a place where i can track all of this also

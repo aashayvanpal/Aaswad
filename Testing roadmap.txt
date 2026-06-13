@@ -1,0 +1,17 @@
+Testing :
+Caterer, admin , Customer views 
+
+
+Home page corrections
+All component rendering behaviour 
+Analytics roadmap
+Dashboard complete implementation 
+
+CRUD- items ,orders,multidateorders,eventorders,customers,querries.
+MyOrders page
+maps-all locations on maps 
+all icons showing properly 
+Design clarity 
+user experience 
+Error displays on all pages,error message clarity
+[Mobile,Tablet responsiveness Test all the above]
