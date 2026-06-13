@@ -1,6 +1,6 @@
 import { Box, TextField, IconButton, Button, Typography } from '@mui/material'
 import AddIcon from '@mui/icons-material/Add'
-import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline'
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined'
 
 const GOLD = '#C9A227'
 
