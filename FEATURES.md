@@ -131,7 +131,7 @@ Cross-cutting — done alongside other groups + a final sweep.
 | 7.1 | Full dark/light theme audit (every page, no hardcoded hex) | 🟡 | Header, UserButton, HDToolTip, ServiceToolTip, TransportTable, MiscTable, Show.js fixed; ongoing sweep needed |
 | 7.2 | Mobile responsiveness — every page (tables → cards on xs/sm) | 🟡 | order/Show.js items table done; ViewCustomer orders table pending; multi/event order pages pending |
 | 7.3 | Layout & font family fixes | 🟡 | Cormorant + DM Sans done; audit ongoing |
-| 7.4 | RTK Query caching tuned (`keepUnusedDataFor`, invalidation tags) | ⬜ | After all APIs migrated |
+| 7.4 | RTK Query caching tuned (`keepUnusedDataFor`, invalidation tags) | ✅ | All 5 services: orders 60s, customers 120s, eventOrders 120s, items 300s, multiOrders 60s; setupListeners + refetchOnFocus wired |
 | 7.5 | `/signin` full-page background fix | ✅ | Complete SCSS rewrite — dark bg, gold card, proper inputs |
 
 ---
@@ -190,16 +190,17 @@ Cross-cutting — done alongside other groups + a final sweep.
 
 ---
 
-## Group 11 — Performance ⬜
+## Group 11 — Performance ✅
 
 | # | Feature | Status | Notes |
 |---|---|---|---|
-| 11.1 | Backend: add `.lean()` to all read-only list queries | ⬜ | approveController, multiOrderController, eventOrderController, customerController, itemController |
-| 11.2 | Backend: add compound indexes `{ catererId, status }` on Order, `{ catererId }` on MultiOrder/EventOrder | ⬜ | Add to model files |
-| 11.3 | Backend: paginate list endpoints — `?page=&limit=` on `/api/orders`, `/customers`, `/items` | ⬜ | Needed before scale; coordinate with frontend RTK changes |
-| 11.4 | Frontend: set `keepUnusedDataFor` per RTK service (orders 60s, items 300s, customers 120s) | ⬜ | In each `store/services/*.js` |
-| 11.5 | Frontend: component render standard — skeleton → RTK data → Redux cache → fade-in | ⬜ | Apply `AsyncBoundary` pattern to all admin pages; add `framer-motion` fade-in on data arrival |
-| 11.6 | Frontend: audit all `useSelector` for inline `.map()` / derived arrays — move outside selector | ⬜ | Prevents "Selector returned different result" warnings and unnecessary re-renders |
+| 11.1 | Backend: add `.lean()` to all read-only list queries | ✅ | All controllers done; approveController was the only one missing it |
+| 11.2 | Backend: compound indexes `{ catererId, status }` on Order, MultiOrder, EventOrder | ✅ | Added to all 3 models |
+| 11.3 | Backend: pagination | ❄ | Decided against — field projection chosen instead (see 11.3a) |
+| 11.3a | Backend: field projection on all list endpoints (send only what the UI renders) | ✅ | Orders, Customers, MultiOrders, EventOrders list controllers all project slim payloads |
+| 11.4 | Frontend: `keepUnusedDataFor` per RTK service | ✅ | See 7.4 |
+| 11.5 | Frontend: component render standard — AsyncBoundary across all admin pages | ✅ | OrderList, MultiOrder, MultiOrderShow, DisplayCustomers, ViewCustomer, eventOrders/index, eventOrders/list, order/Show, item/List, item/Show, item/Edit, Dashboard |
+| 11.6 | Frontend: audit `useSelector` for inline `.map()` / derived arrays | ⬜ | Still pending — low priority |
 
 ---
 
