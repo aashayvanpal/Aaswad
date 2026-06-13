@@ -10,9 +10,11 @@ function sendError (res, err, ctx) {
     })
 }
 
+const LIST_FIELDS = '_id fullName phoneNumber address membership.level'
+
 module.exports.list = async (req, res) => {
     try {
-        const customers = await Customer.find().lean()
+        const customers = await Customer.find().select(LIST_FIELDS).lean()
         res.json(customers)
     } catch (err) {
         sendError(res, err, 'list')

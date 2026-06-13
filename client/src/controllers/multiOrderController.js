@@ -15,9 +15,11 @@ module.exports.createMultiOrder = async (req, res) => {
     } catch (err) { sendError(res, err, 'create') }
 }
 
+const LIST_FIELDS = '_id status customer.fullName customer.phoneNumber slots.date slots.mealType totalAmount'
+
 module.exports.list = async (req, res) => {
     try {
-        const orders = await MultiOrder.find().lean()
+        const orders = await MultiOrder.find().select(LIST_FIELDS).lean()
         res.json(orders)
     } catch (err) { sendError(res, err, 'list') }
 }

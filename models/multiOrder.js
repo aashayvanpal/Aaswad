@@ -70,6 +70,8 @@ multiOrderSchema.pre('save', async function () {
     this.totalAmount = grandTotal
 })
 
+multiOrderSchema.index({ catererId: 1, status: 1 })
+
 multiOrderSchema.plugin(require('./plugins/tenantScope.js'))
 
 const MultiOrder = mongoose.model('MultiOrder', multiOrderSchema)

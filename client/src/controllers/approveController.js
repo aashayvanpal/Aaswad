@@ -21,9 +21,11 @@ module.exports.createApprove = async (req, res) => {
     }
 }
 
+const LIST_FIELDS = '_id status customer.fullName customer.phoneNumber customer.email customer.eventDate customer.homeDelivery customer.service customer.queries amount.total'
+
 module.exports.list = async (req, res) => {
     try {
-        const orders = await Order.find()
+        const orders = await Order.find().select(LIST_FIELDS).lean()
         res.json(orders)
     } catch (err) {
         sendError(res, err, 'list')
@@ -51,7 +53,7 @@ module.exports.destroy = async (req, res) => {
 
 module.exports.show = async (req, res) => {
     try {
-        const order = await Order.findById(req.params.id)
+        const order = await Order.findById(req.params.id).lean()
         if (!order) return res.status(404).json({ message: 'Order not found.' })
         res.json(order)
     } catch (err) {

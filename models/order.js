@@ -135,6 +135,8 @@ orderSchema.pre('findOneAndUpdate', recomputeOnUpdate)
 orderSchema.pre('updateOne', recomputeOnUpdate)
 orderSchema.pre('updateMany', recomputeOnUpdate)
 
+orderSchema.index({ catererId: 1, status: 1 })
+
 orderSchema.plugin(require('./plugins/tenantScope.js'))
 
 const Order = mongoose.model('Order', orderSchema)

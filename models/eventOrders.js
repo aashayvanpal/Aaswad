@@ -67,6 +67,8 @@ eventOrderSchema.pre('save', async function () {
     this.totalAmount = grand
 })
 
+eventOrderSchema.index({ catererId: 1, status: 1 })
+
 eventOrderSchema.plugin(require('./plugins/tenantScope.js'))
 
 const EventOrder = mongoose.model('eventOrder', eventOrderSchema)

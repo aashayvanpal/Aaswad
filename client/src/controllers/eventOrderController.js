@@ -7,9 +7,12 @@ function sendError (res, err, ctx) {
     res.status(status).json({ error: err?.name || 'Error', message: err?.message || 'Something went wrong.' })
 }
 
+// orders._id only — list view needs count (array.length), not full sub-order data
+const LIST_FIELDS = '_id eventName eventDate status orders._id totalAmount'
+
 module.exports.list = async (req, res) => {
     try {
-        const events = await EventOrder.find().lean()
+        const events = await EventOrder.find().select(LIST_FIELDS).lean()
         res.json(events)
     } catch (err) { sendError(res, err, 'list') }
 }
