@@ -54,16 +54,16 @@ Everything else depends on this. Auth, scoping, reusable patterns.
 
 ---
 
-## Group 2 — Orders 🟡 (audit + correctness done; UX features pending)
+## Group 2 — Orders ✅
 
 | # | Feature | Status | Notes |
 |---|---|---|---|
-| 2.1 | Fix amount calculation — save total in DB, read from DB | ✅ | `order.amount.{subtotal,transport,misc,advance,total,balance}` persisted via pre-save / pre-update hooks; backfill 459 orders |
-| 2.2 | Strip redundant fields from order payload (event/multidate leftovers) | ✅ | items slimmed to `{itemId,name,price,measured,quantity}`; `customer.customerId` rename; rate/AdvanceAmount coerced to Number; `slimOrderPayload` helper |
-| 2.3 | Complete CRUD orders audit (list, create, edit, delete) | ✅ | audit done; controller try/catch + status codes; legacy `POST /request` + `deleteKey` routes removed; Show.js sub-edits unified under `patchOrder` |
-| 2.4 | Reorder feature — copy items to cart + allow edits before resubmit | ⬜ | |
-| 2.5 | Filter orders by date range | ⬜ | Admin list page |
-| 2.6 | Orders scoped to logged-in caterer only | ✅ | Done by Group 1 tenantScope plugin |
+| 2.1 | Fix amount calculation — save total in DB, read from DB | ✅ | `order.amount.{subtotal,transport,misc,advance,total,balance}` persisted |
+| 2.2 | Strip redundant fields from order payload | ✅ | items→`{itemId,name,price,measured,quantity}`; `customerId`; number coercion |
+| 2.3 | Complete CRUD orders audit | ✅ | try/catch + status codes; patchOrder pattern; legacy routes removed |
+| 2.4 | Reorder feature | ✅ | `reorder` action in cartSlice; pre-fills items + customer |
+| 2.5 | Filter orders by date range | ✅ | Global date pickers in /orders header, all 3 sections |
+| 2.6 | Orders scoped to logged-in caterer only | ✅ | tenantScope plugin (Group 1) |
 
 ---
 
@@ -96,27 +96,29 @@ Everything else depends on this. Auth, scoping, reusable patterns.
 
 | # | Feature | Status | Notes |
 |---|---|---|---|
-| 5.1 | `customersApi.js` RTK Query service + register in store | ✅ | 5 hooks: get/list/create/update/delete |
-| 5.2 | CRUD customers — complete audit + fix | ✅ | Controller, api layer, AddCustomerForm alerts→Snackbar, useParams |
-| 5.3 | Customer detail page shows all orders filtered to that customer | ✅ | Filters by `customer.customerId` in ViewCustomer.js |
+| 5.1 | `customersApi.js` RTK Query service + register in store | ✅ | 5 hooks |
+| 5.2 | CRUD customers — complete audit + fix | ✅ | Controller, api layer, MUI redesign |
+| 5.3 | Customer detail page shows all orders filtered to that customer | ✅ | ViewCustomer.js filters by `customer.customerId` |
 | 5.4 | Clicking an order in customer view → `/orders/:id` | ✅ | Table row click navigates |
-| 5.5 | Customer time/history view | ✅ | Part of 5.3 — order table in ViewCustomer |
+| 5.5 | Customer time/history view | ✅ | Order table in ViewCustomer |
 | 5.6 | Search customer by address | ⬜ | |
-| 5.7 | Embedded OpenStreetMap on delivery address (order detail + customer view) | ⬜ | No API key needed |
-| 5.8 | Multi-order also creates/links customer record (parity with single order) | ⬜ | Cross-cuts Group 6 |
+| 5.7 | Embedded OpenStreetMap on delivery address | ⬜ | No API key needed |
+| 5.8 | Multi-order also creates/links customer record | ⬜ | Cross-cuts Group 6 |
 
 ---
 
-## Group 6 — Multi & Event Orders ⬜
+## Group 6 — Multi & Event Orders 🟡
 
 | # | Feature | Status | Notes |
 |---|---|---|---|
-| 6.1 | Walkthrough multi-order flow with user, then propose redesign | ⏸ | Needs your input |
-| 6.2 | Walkthrough event-order flow with user, then propose redesign | ⏸ | Needs your input |
-| 6.3 | `multiOrdersApi.js` RTK Query + register | ⬜ | |
-| 6.4 | `eventOrdersApi.js` RTK Query + register | ⬜ | |
-| 6.5 | CRUD multi-orders | ⬜ | |
-| 6.6 | CRUD event orders | ⬜ | |
+| 6.1 | Multi-date order schema redesign + flow | ✅ | slots[] per-slot transport/misc/advance; single-page form at /bulk-orders |
+| 6.2 | Event order schema redesign + flow | ✅ | Embedded sub-orders; Redux eventId flow; EventSubOrderShow reuses order/Show.js |
+| 6.3 | `multiOrdersApi.js` RTK Query + register | ✅ | |
+| 6.4 | `eventOrdersApi.js` RTK Query + register | ✅ | |
+| 6.5 | CRUD multi-orders | ✅ | List + Show + Create + Edit + Delete; multi-date bill |
+| 6.6 | CRUD event orders | ✅ | List + Event detail (3 status sections) + Sub-order Show/Edit + Add/Delete |
+| 6.7 | Multi-date bill formatting polish | ⬜ | Structure correct, visual polish pending (see CLAUDE.md note) |
+| 6.8 | Migration scripts | ✅ | scripts/migrateMultiOrders.js + migrateEventOrders.js — applied |
 
 ---
 
