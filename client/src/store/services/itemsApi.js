@@ -19,7 +19,29 @@ export const itemsApi = createApi({
             query: () => 'api/items',
             providesTags: ['Item'],
         }),
+        getItem: builder.query({
+            query: (id) => `api/items/show/${id}`,
+            providesTags: (result, error, id) => [{ type: 'Item', id }],
+        }),
+        createItem: builder.mutation({
+            query: (body) => ({ url: 'items/add', method: 'POST', body }),
+            invalidatesTags: ['Item'],
+        }),
+        updateItem: builder.mutation({
+            query: ({ id, ...body }) => ({ url: `items/edit/${id}`, method: 'PUT', body }),
+            invalidatesTags: (result, error, { id }) => [{ type: 'Item', id }, 'Item'],
+        }),
+        deleteItem: builder.mutation({
+            query: (id) => ({ url: `items/${id}`, method: 'DELETE' }),
+            invalidatesTags: ['Item'],
+        }),
     }),
 })
 
-export const { useGetItemsQuery } = itemsApi
+export const {
+    useGetItemsQuery,
+    useGetItemQuery,
+    useCreateItemMutation,
+    useUpdateItemMutation,
+    useDeleteItemMutation,
+} = itemsApi

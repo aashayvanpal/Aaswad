@@ -1,14 +1,15 @@
-import React, { useEffect, useState } from 'react'
+import React from 'react'
 import { useParams, Link } from 'react-router-dom'
-import axios from '../../config/axios'
 import {
     Box, Typography, Chip, Stack, Divider,
-    CircularProgress, Alert, IconButton, Tooltip,
+    IconButton, Tooltip,
 } from '@mui/material'
 import ArrowBackIcon from '@mui/icons-material/ArrowBack'
 import EditIcon from '@mui/icons-material/Edit'
 import { alpha } from '@mui/material/styles'
 import { useAppTheme } from '../../context/ThemeContext'
+import { useGetItemQuery } from '../../store/services/itemsApi'
+import AsyncBoundary from '../AsyncBoundary'
 
 const GOLD = '#C9A227'
 
@@ -23,9 +24,7 @@ const ItemShow = () => {
     const { themeMode } = useAppTheme()
     const isDark = themeMode === 'dark'
 
-    const [item, setItem] = useState(null)
-    const [loading, setLoading] = useState(true)
-    const [error, setError] = useState(null)
+    const { data: item, isLoading, isError, error } = useGetItemQuery(id)
 
     const bg = isDark ? '#0f0e0b' : '#FDFAF4'
     const cardBg = isDark ? '#1a1800' : '#fff'
@@ -33,19 +32,9 @@ const ItemShow = () => {
     const textMuted = isDark ? 'rgba(255,255,255,0.45)' : 'rgba(0,0,0,0.45)'
     const border = isDark ? 'rgba(201,162,39,0.18)' : 'rgba(201,162,39,0.25)'
 
-    useEffect(() => {
-        axios.get(`/api/items/show/${id}`)
-            .then(res => { setItem(res.data); setLoading(false) })
-            .catch(err => { console.error('[ItemShow]', err); setError('Failed to load item.'); setLoading(false) })
-    }, [id])
-
-    if (loading) return <Box sx={{ display: 'flex', justifyContent: 'center', pt: 10 }}><CircularProgress sx={{ color: GOLD }} /></Box>
-    if (error) return <Box sx={{ p: 3 }}><Alert severity="error">{error}</Alert></Box>
-    if (!item) return null
-
-    const categories = Array.isArray(item.category) ? item.category.filter(c => c !== 'all') : []
-    const imgUrl = itemImageUrl(item.imgUrl)
-    const ingredients = Array.isArray(item.ingredients) ? item.ingredients.filter(i => i?.name) : []
+    const categories = item ? (Array.isArray(item.category) ? item.category.filter(c => c !== 'all') : []) : []
+    const imgUrl = item ? itemImageUrl(item.imgUrl) : null
+    const ingredients = item ? (Array.isArray(item.ingredients) ? item.ingredients.filter(i => i?.name) : []) : []
 
     const Row = ({ label, value }) => value ? (
         <Box sx={{ display: 'flex', gap: 2, py: 1.2, borderBottom: `1px solid ${border}` }}>
@@ -57,6 +46,7 @@ const ItemShow = () => {
     ) : null
 
     return (
+        <AsyncBoundary isLoading={isLoading} isError={isError || !item} error={error} loadingHeight={400}>
         <Box sx={{ p: { xs: 1.5, sm: 2, md: 3 }, bgcolor: bg, minHeight: '100vh' }}>
             {/* Nav */}
             <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 3 }}>
@@ -119,7 +109,6 @@ const ItemShow = () => {
 
                     <Divider sx={{ borderColor: border, mb: 2 }} />
 
-                    {/* Detail rows */}
                     {item.description && <Row label="Description" value={item.description} />}
                     <Row label="Measured in" value={item.measured} />
                     <Row label="Visible on menu" value={item.display ? 'Yes' : 'No'} />
@@ -148,6 +137,7 @@ const ItemShow = () => {
                 </Box>
             </Box>
         </Box>
+        </AsyncBoundary>
     )
 }
 

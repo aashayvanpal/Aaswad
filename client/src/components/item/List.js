@@ -1,6 +1,5 @@
-import React, { useState, useEffect, useMemo } from 'react'
+import React, { useState, useMemo } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import axios from '../../config/axios.js'
 import {
     Box, Grid, Typography, TextField, InputAdornment,
     Chip, IconButton, Tooltip, Stack, ToggleButton,
@@ -14,6 +13,7 @@ import VisibilityIcon from '@mui/icons-material/Visibility'
 import SortIcon from '@mui/icons-material/Sort'
 import { alpha } from '@mui/material/styles'
 import { useAppTheme } from '../../context/ThemeContext'
+import { useGetItemsQuery, useUpdateItemMutation, useDeleteItemMutation } from '../../store/services/itemsApi'
 import ConfirmDialog from '../ConfirmDialog'
 
 const GOLD = '#C9A227'
@@ -168,9 +168,9 @@ const ItemList = () => {
     const isDark = themeMode === 'dark'
     const navigate = useNavigate()
 
-    const [items, setItems] = useState([])
-    const [loading, setLoading] = useState(true)
-    const [error, setError] = useState(null)
+    const { data: items = [], isLoading, isError, error } = useGetItemsQuery()
+    const [updateItem] = useUpdateItemMutation()
+    const [deleteItem] = useDeleteItemMutation()
     const [search, setSearch] = useState('')
     const [categoryFilter, setCategoryFilter] = useState('all')
     const [sort, setSort] = useState('name-asc')
@@ -181,12 +181,6 @@ const ItemList = () => {
     const textPrimary = isDark ? 'rgba(255,255,255,0.88)' : '#1a1400'
     const textMuted = isDark ? 'rgba(255,255,255,0.4)' : 'rgba(0,0,0,0.45)'
     const border = isDark ? 'rgba(201,162,39,0.18)' : 'rgba(201,162,39,0.28)'
-
-    useEffect(() => {
-        axios.get('/api/items')
-            .then(res => { setItems(res.data); setLoading(false) })
-            .catch(err => { console.error('[ItemList]', err); setError('Failed to load items.'); setLoading(false) })
-    }, [])
 
     const allCategories = useMemo(() => {
         const cats = new Set(['all'])
@@ -207,14 +201,12 @@ const ItemList = () => {
         }
     }, [items, categoryFilter, search, sort])
 
-    const handleToggleDisplay = (item) => {
-        const updated = { ...item, display: !item.display }
-        setItems(prev => prev.map(i => i._id === item._id ? updated : i))
-        axios.put(`/items/edit/${item._id}`, updated)
-            .catch(err => {
-                console.error('[ItemList] toggle display:', err)
-                setItems(prev => prev.map(i => i._id === item._id ? item : i))
-            })
+    const handleToggleDisplay = async (item) => {
+        try {
+            await updateItem({ id: item._id, ...item, display: !item.display }).unwrap()
+        } catch (err) {
+            console.error('[ItemList] toggle display:', err)
+        }
     }
 
     const handleDelete = (item) => {
@@ -222,11 +214,13 @@ const ItemList = () => {
             open: true,
             title: 'Delete item',
             message: `Delete "${item.name}"? This cannot be undone.`,
-            onConfirm: () => {
+            onConfirm: async () => {
                 setConfirmState(s => ({ ...s, open: false }))
-                axios.delete(`/items/${item._id}`)
-                    .then(() => setItems(prev => prev.filter(i => i._id !== item._id)))
-                    .catch(err => { console.error('[ItemList] delete:', err); setError('Failed to delete item.') })
+                try {
+                    await deleteItem(item._id).unwrap()
+                } catch (err) {
+                    console.error('[ItemList] delete:', err)
+                }
             }
         })
     }
@@ -241,7 +235,6 @@ const ItemList = () => {
         '& .MuiOutlinedInput-input::placeholder': { color: textMuted, opacity: 1 },
     }
 
-    if (error) return <Box sx={{ p: 3 }}><Alert severity="error">{error}</Alert></Box>
 
     return (
         <Box sx={{ p: { xs: 1.5, sm: 2, md: 3 }, bgcolor: bg, minHeight: '100vh' }}>
@@ -261,7 +254,7 @@ const ItemList = () => {
                         Items
                     </Typography>
                     <Typography sx={{ color: textMuted, fontSize: '0.9rem', mt: 0.5 }}>
-                        {loading ? '…' : `${items.length} items · ${displayed.length} shown`}
+                        {isLoading ? '…' : `${items.length} items · ${displayed.length} shown`}
                     </Typography>
                 </Box>
                 <Box
@@ -334,7 +327,7 @@ const ItemList = () => {
             </Stack>
 
             {/* Grid */}
-            {loading ? (
+            {isLoading ? (
                 <Grid container spacing={2}>
                     {Array.from({ length: 10 }).map((_, i) => (
                         <Grid key={i} size={{ xs: 6, sm: 4, md: 3, lg: 2.4 }}>
@@ -342,6 +335,8 @@ const ItemList = () => {
                         </Grid>
                     ))}
                 </Grid>
+            ) : isError ? (
+                <Alert severity="error">{error?.data?.message || 'Failed to load items.'}</Alert>
             ) : displayed.length === 0 ? (
                 <Box sx={{ textAlign: 'center', py: 10 }}>
                     <Typography sx={{ color: textMuted }}>No items match your filters.</Typography>
