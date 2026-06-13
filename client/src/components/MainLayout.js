@@ -13,12 +13,14 @@ import logo from '../images/aaswad-logo.svg'
 import NavigationBar from './NavigationBar'
 import UserOptions from './UserOptions'
 import { useAppTheme } from '../context/ThemeContext'
+import { useAppPreload } from '../hooks/useAppPreload'
 import './Header.scss'
 
 const SIDEBAR_W = 240
 const SIDEBAR_COLLAPSED_W = 64
 
 export default function MainLayout() {
+    useAppPreload()
     const theme = useTheme()
     const isMobile = useMediaQuery(theme.breakpoints.down('md'))
     const [mobileOpen, setMobileOpen] = useState(false)
