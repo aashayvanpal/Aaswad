@@ -1,11 +1,11 @@
-import React, { useState, useEffect } from 'react'
-import axios from '../config/axios'
+import React, { useState, useEffect, useMemo } from 'react'
 import './Menu.scss'
 import CartModel from './CartModel.js'
 import noItemFound from '../images/no-item-found.svg'
 import LoadingSpinner from './LoadingSpinner.js'
 import { getUserDetails } from '../assets/user-functions.js'
 import { useSelector, useDispatch } from 'react-redux'
+import { useGetItemsQuery } from '../store/services/itemsApi'
 import { addItem, removeItem, clearCart } from '../store/slices/cartSlice'
 import { Link } from 'react-router-dom'
 
@@ -38,12 +38,12 @@ const SIDEBAR_COLLAPSED_W = 64
 const CATEGORIES = ['all', 'breakfast', 'lunch', 'dinner', 'sweets', 'snacks', 'special']
 
 const Menu = () => {
-    const [items, setItems] = useState([])
-    const [searchFilter, setSearchFilter] = useState([])
+    const { data: allItems = [], isLoading: itemsLoading } = useGetItemsQuery()
+    // Only show items marked as visible on the menu
+    const items = useMemo(() => allItems.filter(i => i.display === true), [allItems])
     const [inputSearch, setInputSearch] = useState('')
     const [username, setUserName] = useState('')
     const [userType, setUserType] = useState(false)
-    const [spinnerLoading, setSpinnerLoading] = useState(false)
     const [showAlert, setShowAlert] = useState(false)
     const [category, setCategory] = useState('all')
     const [collapsed, setCollapsed] = useState(false)
@@ -85,7 +85,6 @@ const Menu = () => {
             .then(res => {
                 setUserName(res.username)
                 setUserType(res.userType)
-                getUserMenu()
             })
             .catch((err) => {
                 // Only redirect on 401 (actual auth failure).
@@ -98,43 +97,30 @@ const Menu = () => {
             })
     }, [])
 
-    const getUserMenu = () => {
-        axios.get('/api/menu', { headers: { 'x-auth': localStorage.getItem('token') } })
-            .then(response => {
-                const allItems = response.data.filter(item => item.display === true)
-                setItems(allItems)
-                setSearchFilter(allItems)
-                setSpinnerLoading(false)
-            })
-            .catch(err => console.log(err))
-    }
-
     const toggleItem = (item) => {
         if (cartItemIds.includes(item._id)) dispatch(removeItem(item._id))
         else dispatch(addItem({ ...item, quantity: 1 }))
     }
 
-    const applyFilters = (search, cat) => {
+    // Derived: filter + search — no separate state copy needed
+    const searchFilter = useMemo(() => {
         let filtered = items
-        if (search) filtered = filtered.filter(i => i.name.toLowerCase().includes(search.toLowerCase()))
-        if (cat !== 'all') filtered = filtered.filter(i => Array.isArray(i.category) ? i.category.some(c => c.toLowerCase() === cat.toLowerCase()) : String(i.category).toLowerCase() === cat.toLowerCase())
-        setSearchFilter(filtered)
-    }
+        if (inputSearch) filtered = filtered.filter(i => i.name.toLowerCase().includes(inputSearch.toLowerCase()))
+        if (category !== 'all') filtered = filtered.filter(i =>
+            Array.isArray(i.category)
+                ? i.category.some(c => c.toLowerCase() === category.toLowerCase())
+                : String(i.category).toLowerCase() === category.toLowerCase()
+        )
+        return filtered
+    }, [items, inputSearch, category])
 
-    const handleSearch = (value) => {
-        setInputSearch(value)
-        applyFilters(value, category)
-    }
+    const handleSearch = (value) => setInputSearch(value)
 
-    const handleCategory = (_, value) => {
-        setCategory(value)
-        applyFilters(inputSearch, value)
-    }
+    const handleCategory = (_, value) => setCategory(value)
 
     const clearSearch = () => {
         setInputSearch('')
         setCategory('all')
-        setSearchFilter(items)
     }
 
     const toggleMic = () => {
@@ -152,7 +138,7 @@ const Menu = () => {
         rec.onresult = (e) => {
             const transcript = e.results[0][0].transcript
             setInputSearch(transcript)
-            applyFilters(transcript, category)
+            // searchFilter useMemo re-runs automatically when inputSearch updates
         }
         rec.onend = () => setListening(false)
         rec.onerror = () => setListening(false)
@@ -405,8 +391,8 @@ const Menu = () => {
 
             {/* Item grid */}
             <Box sx={{ flex: 1, px: { xs: 1.5, sm: 2 }, py: 2 }}>
-                {spinnerLoading ? (
-                    <LoadingSpinner LoadingSpinner={spinnerLoading} />
+                {itemsLoading ? (
+                    <LoadingSpinner />
                 ) : searchFilter.length === 0 ? (
                     <Box sx={{ textAlign: 'center', py: 8 }}>
                         <Typography sx={{ color: isDark ? 'rgba(255,255,255,0.35)' : 'rgba(0,0,0,0.4)', mb: 2, fontSize: '0.85rem' }}>

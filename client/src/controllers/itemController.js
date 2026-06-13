@@ -10,9 +10,11 @@ function sendError (res, err, ctx) {
     })
 }
 
+const LIST_FIELDS = '_id name price category imgUrl display measured'
+
 module.exports.list = async (req, res) => {
     try {
-        const items = await Item.find().lean()
+        const items = await Item.find().select(LIST_FIELDS).lean()
         res.json(items)
     } catch (err) {
         sendError(res, err, 'list')
