@@ -171,14 +171,22 @@ Cross-cutting — done alongside other groups + a final sweep.
 
 ---
 
-## Group 10 — Maps & Location ⬜
+## Group 10 — Maps & Location 🔄
 
 | # | Feature | Status | Notes |
 |---|---|---|---|
-| 10.1 | Add `VITE_GOOGLE_MAPS_API_KEY` to env + `.env.example` | ⬜ | Key already obtained |
-| 10.2 | Upgrade `ViewCustomer.js` map embed to use Maps Embed API with key | ⬜ | Replace no-key iframe; format: `maps/embed/v1/place?key=KEY&q=ADDRESS` |
-| 10.3 | Upgrade `Contact.tsx` map embed to use Maps Embed API with key | ⬜ | Currently hardcoded iframe without key |
-| 10.4 | `order/Show.js` — embedded map for delivery address (3b) | ⬜ | Show only when `homeDelivery: true`; reuse same pattern as ViewCustomer |
+| 10.1 | Add `VITE_GOOGLE_MAPS_API_KEY` to env + `.env.example` | ✅ | Key wired via `VITE_GOOGLE_MAPS_API_KEY`; fallback to keyless embed if missing |
+| 10.2 | Create reusable `DeliveryMap.jsx` component | ✅ | `client/src/components/common/DeliveryMap.jsx`; props: address, height, label, showOsm |
+| 10.3 | Upgrade `ViewCustomer.js` map embed to Embed API | ✅ | Uses `DeliveryMap`; shows first address |
+| 10.4 | Upgrade `Contact.tsx` map embed to Embed API | ✅ | Uses place ID fallback to original embed URL |
+| 10.5 | `order/Show.js` — embedded map for delivery address | ✅ | Uses `DeliveryMap`; only when `homeDelivery: true && address` |
+| 10.6 | `MultiOrderShow.js` — embedded map for delivery address | ✅ | Uses `DeliveryMap`; only when `homeDelivery: true && address` |
+| 10.7 | `EventSubOrderShow` — delivery map | ✅ | Covered automatically — it renders `order/Show.js` as its UI |
+| 10.8 | Dashboard — "Delivery Zones" analytics placeholder tile | ✅ | Dashed-border placeholder card; backlog for full heat-map implementation |
+| 10.9 | Maps visual refinement — styling, sizing, border-radius, theme polish across all 5 usages | ⬜ | **BACKLOG** — tweak `DeliveryMap.jsx` props (height, label, OSM toggle) per page; Contact page height/layout |
+| 10.10 | Dashboard — full delivery zone heat-map (customer pins + clustering) | ⬜ | **BACKLOG** — needs Maps JavaScript API or Leaflet; requires customer address geocoding |
+| 10.11 | `/customers` list — "Map View" toggle (all customers pinned) | ⬜ | **BACKLOG** — needs Maps JS API; higher effort |
+| 10.12 | `/request` — live geocode preview as address is typed | ⬜ | **BACKLOG** — needs Geocoding API (separate billing) |
 
 ---
 

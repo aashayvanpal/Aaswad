@@ -45,6 +45,7 @@ import advanceIcon from '../../images/payment-icon.png'
 import transportIcon from '../../images/transport-icon.png'
 import backIcon from '../../images/back-icon.png'
 import BillPreviewDialog from './BillPreviewDialog.jsx'
+import DeliveryMap from '../common/DeliveryMap'
 import MiscTable from './MiscTable.js'
 import { updateEventOrder, deleteFieldFromEventOrder } from '../../apis/eventOrders.js'
 import moment from 'moment'
@@ -756,6 +757,10 @@ const ItemShow = ({ type, initialOrder, onPatch, backPath, contextLabel, eventId
                                         <span className="mos__detail-value">{id}</span>
                                     </li>
                                 </ul>
+
+                                {homeDelivery && address && (
+                                    <DeliveryMap address={address} />
+                                )}
 
                                 {queries && (
                                     <div className="mos__admin-queries">

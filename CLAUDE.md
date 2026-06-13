@@ -56,12 +56,18 @@ When the user opens a session and tells me which group/feature we're working on,
 
 ### Next Session Recommendation
 
-**Model:** Sonnet 4.6 (current model is fine)
-**Task:** Group 10 — Google Maps API integration
-- The API key is already in hand
-- Three bounded changes: wire `VITE_GOOGLE_MAPS_API_KEY` into `.env`, upgrade `ViewCustomer.js` embed, upgrade `Contact.tsx` embed, add map to `order/Show.js` for delivery orders
-- No architecture decisions needed — pure implementation
-- After Group 10 is done, move to **Group 11.5** (component render standard) — start that one with Sonnet too; it's a well-defined pattern to apply consistently across admin pages
+**Model:** Sonnet 4.6
+**Task:** Group 11.5 — Component render standard (skeleton → RTK data → fade-in → error Alert)
+- Apply `AsyncBoundary` pattern consistently across all admin pages
+- Reference implementation already exists at `client/src/components/AsyncBoundary.jsx`
+- Group 10 (Maps & Location) is complete — all embed upgrades done, reusable `DeliveryMap.jsx` created
+
+**Group 10 — Done:**
+- `VITE_GOOGLE_MAPS_API_KEY` wired to `.env.example`; key-or-fallback embed pattern throughout
+- Reusable `client/src/components/common/DeliveryMap.jsx` (props: address, height, label, showOsm)
+- Maps in: `ViewCustomer.js`, `order/Show.js`, `MultiOrderShow.js`, `EventSubOrderShow` (via Show.js)
+- `Contact.tsx` upgraded to Embed API with place ID
+- Dashboard "Delivery Zones" placeholder tile added (backlog: heat-map, customer pins, /customers map view)
 
 ## Commands
 
@@ -868,11 +874,9 @@ Act as a Principal Backend Architect designing secure, scalable APIs for a Node.
 - [ ] Ensure bill shows transport, misc charges, advance amount, totals correctly
 - [ ] Test print / PDF export flow
 
-### 3b. /orders/:id (Show) — Map for Delivery Address
-- [ ] Add embedded map (OpenStreetMap iframe — no API key needed) showing delivery address
-- [ ] Add "Open in Google Maps" button alongside the map
-- [ ] Only show map when homeDelivery is true and address is present
-- [ ] Map must be theme-aware (works in both dark and light)
+### 3b. /orders/:id (Show) — Map for Delivery Address ✅ DONE
+- Uses `<DeliveryMap address={address} />` from `common/DeliveryMap.jsx`
+- Shows only when `homeDelivery && address`; theme-aware; Google Maps + OSM links included
 
 ### 3c. /items Page — Complete Redesign
 - [ ] Full visual redesign — all functionality (CRUD) already works, just needs redesign
@@ -929,12 +933,22 @@ Every component that fetches data must follow this exact pattern:
 
 Reference implementation: `AsyncBoundary.jsx` (`client/src/components/AsyncBoundary.jsx`). All new pages must use this pattern. Old pages should be migrated opportunistically.
 
-### 9. Google Maps API Integration (Group 10)
-- Env var: `VITE_GOOGLE_MAPS_API_KEY` — add to `.env` and `.env.example`
-- Replace the no-API-key Google Maps iframes (in `ViewCustomer.js` and `Contact.tsx`) with the proper Maps Embed API using the key
-- Embed URL format: `https://www.google.com/maps/embed/v1/place?key=KEY&q=ENCODED_ADDRESS`
-- Keep the OpenStreetMap fallback link as a secondary option
-- Do NOT use the Maps JavaScript API unless we need interactivity — the Embed API is sufficient and simpler
+### 9. Google Maps API Integration (Group 10) ✅ COMPLETE
+
+Reusable component: `client/src/components/common/DeliveryMap.jsx`
+- Props: `address` (required), `height` (default 220), `label` (default "Delivery Map"), `showOsm` (default true)
+- Reads `VITE_GOOGLE_MAPS_API_KEY` from `import.meta.env`; falls back to keyless embed if missing
+- Embed API format: `https://www.google.com/maps/embed/v1/place?key=KEY&q=ENCODED_ADDRESS`
+
+Used in: `ViewCustomer.js`, `order/Show.js`, `MultiOrderShow.js` (all gated on `homeDelivery && address`)
+`EventSubOrderShow` covered automatically (it renders `order/Show.js`).
+`Contact.tsx` uses Embed API with the business place ID.
+Dashboard: "Delivery Zones" placeholder tile added — full heat-map is backlogged (10.9–10.11 in FEATURES.md).
+
+**Backlog (needs Maps JavaScript API or Leaflet):**
+- Dashboard delivery zone heat-map with customer pins + clustering
+- `/customers` list "Map View" toggle
+- `/request` live geocode preview
 
 ### 10. Performance — Backend (Group 11)
 **Before touching any query, check:**

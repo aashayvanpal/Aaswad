@@ -9,8 +9,7 @@ import ArrowBackIcon from '@mui/icons-material/ArrowBack'
 import EditIcon from '@mui/icons-material/Edit'
 import PhoneIcon from '@mui/icons-material/Phone'
 import LocationOnIcon from '@mui/icons-material/LocationOn'
-import OpenInNewIcon from '@mui/icons-material/OpenInNew'
-import MapIcon from '@mui/icons-material/Map'
+import DeliveryMap from '../common/DeliveryMap'
 import { alpha } from '@mui/material/styles'
 import { useGetCustomerQuery } from '../../store/services/customersApi'
 import { useGetOrdersQuery } from '../../store/services/ordersApi'
@@ -136,56 +135,10 @@ const ViewCustomer = () => {
                         </Box>
                     )}
 
-                    {/* Delivery map — show for first address */}
                     {addresses.length > 0 && (() => {
                         const firstAddr = addresses[0]
                         const addrVal = firstAddr[Object.keys(firstAddr)[0]]
-                        const encoded = encodeURIComponent(addrVal)
-                        const gmapsEmbed = `https://maps.google.com/maps?q=${encoded}&output=embed`
-                        const gmapsLink = `https://www.google.com/maps/search/?api=1&query=${encoded}`
-                        const osmLink = `https://www.openstreetmap.org/search?query=${encoded}`
-                        return (
-                            <Box sx={{ mt: 2 }}>
-                                <Typography sx={{ fontSize: '0.8rem', color: textMuted, fontWeight: 600, mb: 1, display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                                    <MapIcon sx={{ fontSize: '0.9rem' }} /> Delivery Map
-                                </Typography>
-                                <Box sx={{ borderRadius: 2, overflow: 'hidden', border: `1px solid ${border}`, mb: 1 }}>
-                                    <iframe
-                                        title="Delivery address map"
-                                        src={gmapsEmbed}
-                                        width="100%"
-                                        height="220"
-                                        style={{ display: 'block', border: 0 }}
-                                        loading="lazy"
-                                        referrerPolicy="no-referrer-when-downgrade"
-                                    />
-                                </Box>
-                                <Stack direction="row" spacing={1}>
-                                    <Button
-                                        size="small"
-                                        variant="outlined"
-                                        href={gmapsLink}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        endIcon={<OpenInNewIcon sx={{ fontSize: '0.85rem !important' }} />}
-                                        sx={{ fontSize: '0.78rem', borderColor: border, color: textMuted, '&:hover': { borderColor: GOLD, color: GOLD } }}
-                                    >
-                                        Google Maps
-                                    </Button>
-                                    <Button
-                                        size="small"
-                                        variant="outlined"
-                                        href={osmLink}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        endIcon={<OpenInNewIcon sx={{ fontSize: '0.85rem !important' }} />}
-                                        sx={{ fontSize: '0.78rem', borderColor: border, color: textMuted, '&:hover': { borderColor: GOLD, color: GOLD } }}
-                                    >
-                                        OpenStreetMap
-                                    </Button>
-                                </Stack>
-                            </Box>
-                        )
+                        return <DeliveryMap address={addrVal} />
                     })()}
 
                     {/* Other details */}

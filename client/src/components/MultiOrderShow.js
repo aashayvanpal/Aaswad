@@ -13,6 +13,7 @@ import { alpha } from '@mui/material/styles'
 import { useAppTheme } from '../context/ThemeContext'
 import { useGetMultiOrderQuery, useDeleteMultiOrderMutation, useUpdateMultiOrderMutation } from '../store/services/multiOrdersApi'
 import ConfirmDialog from './ConfirmDialog'
+import DeliveryMap from './common/DeliveryMap'
 import { buildMultiDateBillDoc, multiDateBillFilename } from '../assets/generateBill/buildBill'
 
 const GOLD = '#C9A227'
@@ -137,6 +138,9 @@ const MultiOrderShow = () => {
                             {order.customer?.phoneNumber && <Typography sx={{ fontSize: '0.9rem', color: textMuted }}>{order.customer.phoneNumber}</Typography>}
                             {order.customer?.email && <Typography sx={{ fontSize: '0.9rem', color: textMuted }}>{order.customer.email}</Typography>}
                             {order.customer?.address && <Typography sx={{ fontSize: '0.9rem', color: textMuted }}>{order.customer.address}</Typography>}
+                            {order.customer?.homeDelivery && order.customer?.address && (
+                                <DeliveryMap address={order.customer.address} />
+                            )}
                         </Stack>
                     </Box>
                     <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', gap: 1 }}>

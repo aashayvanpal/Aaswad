@@ -394,6 +394,23 @@ const Dashboard = () => {
                         </Card>
                     </Grid>
 
+                    {/* BACKLOG: Delivery Zones Analytics — placeholder */}
+                    <Grid size={{ xs: 12 }}>
+                        <Card elevation={3} sx={{ borderRadius: 3, border: '1px dashed rgba(201,162,39,0.35)', bgcolor: 'transparent' }}>
+                            <CardContent sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 1, py: 4 }}>
+                                <Box sx={{ fontSize: '2rem' }}>📍</Box>
+                                <Typography variant="h6" sx={{ color: 'rgba(201,162,39,0.7)', fontWeight: 700 }}>
+                                    Delivery Zones
+                                </Typography>
+                                <Typography sx={{ fontSize: '0.85rem', color: 'rgba(128,128,128,0.7)', textAlign: 'center', maxWidth: 360 }}>
+                                    Map analytics — customer delivery locations, zone heat-map, and route clustering.
+                                    <br />
+                                    <em style={{ opacity: 0.6 }}>Coming soon</em>
+                                </Typography>
+                            </CardContent>
+                        </Card>
+                    </Grid>
+
                 </Grid>
             ) : (<LoadingSpinner />)}
         </div>
