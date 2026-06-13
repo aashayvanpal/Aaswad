@@ -209,6 +209,36 @@ Cross-cutting — done alongside other groups + a final sweep.
 
 ---
 
+## Ideas — Not Prioritised ❄
+
+Good ideas, not on the roadmap yet. Revisit when MVP is stable.
+
+### Daily Workflow
+- **Item availability toggle** — mark items "out of stock today" without deleting them
+- **Pending payments view** — filter all orders where `amount.balance > 0` at a glance
+- **Internal order notes** — private caterer-only notes on an order (not on the bill)
+- **Duplicate order** — copy existing order as draft (`setEditingOrder` pattern already 80% there)
+- **Sequential invoice numbers** — `AAW-2026-001` format generated on order creation
+
+### Customer Relationship
+- **Lifetime value on customer page** — total spent, order count, last order date (data already exists)
+- **Customer tags/labels** — "VIP", "Corporate", "Regular" for filtering
+- **Birthday reminders** — `birthday` field exists; surface upcoming birthdays (7-day window) on dashboard
+- **Lapsed customer alert** — "hasn't ordered in X days" retention nudge
+
+### Operations
+- **Calendar view for orders** — visual overview of which days have events/deliveries
+- **Delivery challan print** — printable driver sheet: name, address, items, qty (separate from bill)
+- **Order templates** — save common order configs for repeat corporate clients
+- **Global search** — one bar searching orders + customers + items simultaneously
+
+### Analytics
+- **Item popularity** — which dishes are ordered most; informs menu decisions
+- **Peak days/seasons heatmap** — busiest months/days for staffing and prep
+- **Real expense tracking** — ingredient costs vs order revenue for actual P&L
+
+---
+
 ## Advanced / Future ❄
 
 Not now. Listed so they're tracked.

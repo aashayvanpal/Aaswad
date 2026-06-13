@@ -54,6 +54,15 @@ At the **start of every session**, remind the user which model to switch to base
 
 When the user opens a session and tells me which group/feature we're working on, my **first response must mention** the recommended model so they can run `/model` before we go deep.
 
+### Next Session Recommendation
+
+**Model:** Sonnet 4.6 (current model is fine)
+**Task:** Group 10 — Google Maps API integration
+- The API key is already in hand
+- Three bounded changes: wire `VITE_GOOGLE_MAPS_API_KEY` into `.env`, upgrade `ViewCustomer.js` embed, upgrade `Contact.tsx` embed, add map to `order/Show.js` for delivery orders
+- No architecture decisions needed — pure implementation
+- After Group 10 is done, move to **Group 11.5** (component render standard) — start that one with Sonnet too; it's a well-defined pattern to apply consistently across admin pages
+
 ## Commands
 
 ```bash
