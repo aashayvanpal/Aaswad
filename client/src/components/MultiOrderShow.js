@@ -14,6 +14,7 @@ import { useAppTheme } from '../context/ThemeContext'
 import { useGetMultiOrderQuery, useDeleteMultiOrderMutation, useUpdateMultiOrderMutation } from '../store/services/multiOrdersApi'
 import ConfirmDialog from './ConfirmDialog'
 import DeliveryMap from './common/DeliveryMap'
+import AsyncBoundary from './AsyncBoundary'
 import { buildMultiDateBillDoc, multiDateBillFilename } from '../assets/generateBill/buildBill'
 
 const GOLD = '#C9A227'
@@ -75,10 +76,7 @@ const MultiOrderShow = () => {
         catch (e) { console.error('[MultiOrderShow] status update:', e); setErrorMsg('Failed to update status.') }
     }
 
-    if (isLoading) return <Box sx={{ display: 'flex', justifyContent: 'center', pt: 10 }}><CircularProgress sx={{ color: GOLD }} /></Box>
-    if (isError || !order) return <Box sx={{ p: 3 }}><Alert severity="error">Order not found.</Alert></Box>
-
-    const slots = Array.isArray(order.slots) && order.slots.length > 0 ? order.slots : null
+    const slots = order && Array.isArray(order.slots) && order.slots.length > 0 ? order.slots : null
     const isLegacy = !slots && Array.isArray(order.orderDates) && order.orderDates.length > 0
 
     // Group slots by date for display
@@ -92,6 +90,7 @@ const MultiOrderShow = () => {
     const sortedDates = Object.keys(slotsByDate).sort()
 
     return (
+        <AsyncBoundary isLoading={isLoading} isError={isError || !order} error={isError ? undefined : (!order ? { message: 'Order not found.' } : undefined)} loadingHeight={400}>
         <Box sx={{ p: { xs: 1.5, sm: 2, md: 3 }, bgcolor: bg, minHeight: '100vh' }}>
             <ConfirmDialog
                 open={confirmState.open}
@@ -289,6 +288,7 @@ const MultiOrderShow = () => {
                 </Box>
             )}
         </Box>
+        </AsyncBoundary>
     )
 }
 

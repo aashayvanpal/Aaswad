@@ -18,6 +18,7 @@ import InboxIcon        from '@mui/icons-material/Inbox'
 import { useAppTheme }  from '../context/ThemeContext'
 import { useGetMultiOrdersQuery, useDeleteMultiOrderMutation, useUpdateMultiOrderMutation } from '../store/services/multiOrdersApi'
 import ConfirmDialog from './ConfirmDialog'
+import AsyncBoundary from './AsyncBoundary'
 
 const GOLD = '#C9A227'
 const ACCENT = { pending: '#C9A227', confirmed: '#43a047', completed: '#78909c' }
@@ -318,12 +319,10 @@ const MultiOrder = () => {
     const textMuted = isDark ? 'rgba(255,255,255,0.4)' : 'rgba(0,0,0,0.35)'
     const border  = isDark ? 'rgba(201,162,39,0.18)' : 'rgba(201,162,39,0.25)'
 
-    if (isLoading) return <Box sx={{ display: 'flex', justifyContent: 'center', pt: 10 }}><CircularProgress sx={{ color: GOLD }} /></Box>
-    if (isError)   return <Box sx={{ p: 3 }}><Alert severity="error">{error?.data?.message || 'Failed to load orders.'}</Alert></Box>
-
     const sectionProps = { isDark, cardBg, border, navigate, onDelete: handleDelete }
 
     return (
+        <AsyncBoundary isLoading={isLoading} isError={isError} error={error} loadingHeight={400}>
         <Box sx={{ p: { xs: 1.5, sm: 2, md: 3 }, bgcolor: bg, minHeight: '100vh' }}>
             <ConfirmDialog
                 open={confirmState.open} title={confirmState.title} message={confirmState.message} confirmText="Delete"
@@ -381,6 +380,7 @@ const MultiOrder = () => {
                 {...sectionProps}
             />
         </Box>
+        </AsyncBoundary>
     )
 }
 

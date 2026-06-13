@@ -14,6 +14,7 @@ import { alpha } from '@mui/material/styles'
 import { useGetCustomerQuery } from '../../store/services/customersApi'
 import { useGetOrdersQuery } from '../../store/services/ordersApi'
 import { useAppTheme } from '../../context/ThemeContext'
+import AsyncBoundary from '../AsyncBoundary'
 
 const GOLD = '#C9A227'
 
@@ -43,13 +44,11 @@ const ViewCustomer = () => {
 
     const statusColor = { approve: '#C9A227', confirmed: '#66bb6a', completed: '#78909c', rejected: '#ef5350' }
 
-    if (cLoading) return <Box sx={{ display: 'flex', justifyContent: 'center', pt: 10 }}><CircularProgress sx={{ color: GOLD }} /></Box>
-    if (cError || !customer) return <Box sx={{ p: 3 }}><Alert severity="error">Customer not found.</Alert></Box>
-
-    const phones = Array.isArray(customer.phoneNumber) ? customer.phoneNumber : []
-    const addresses = Array.isArray(customer.address) ? customer.address : []
+    const phones = customer ? (Array.isArray(customer.phoneNumber) ? customer.phoneNumber : []) : []
+    const addresses = customer ? (Array.isArray(customer.address) ? customer.address : []) : []
 
     return (
+        <AsyncBoundary isLoading={cLoading} isError={cError || !customer} error={cError ? undefined : (!customer ? { message: 'Customer not found.' } : undefined)} loadingHeight={400}>
         <Box sx={{ p: { xs: 1.5, sm: 2, md: 3 }, bgcolor: bg, minHeight: '100vh' }}>
             {/* Nav */}
             <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 3 }}>
@@ -238,6 +237,7 @@ const ViewCustomer = () => {
                 </Box>
             </Box>
         </Box>
+        </AsyncBoundary>
     )
 }
 

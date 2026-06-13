@@ -41,6 +41,7 @@ import TaskAltIcon         from '@mui/icons-material/TaskAlt'
 import InventoryIcon       from '@mui/icons-material/Inventory'
 import InboxIcon           from '@mui/icons-material/Inbox'
 import ReplayIcon          from '@mui/icons-material/Replay'
+import AsyncBoundary from './AsyncBoundary'
 
 // ── palette ───────────────────────────────────────────────────────────────────
 const GOLD        = '#C9A227'
@@ -428,24 +429,11 @@ const OrderList = () => {
     const filteredCompleted  = completed.filter(inDateRange).filter(o =>
         o.customer.fullName.toLowerCase().includes(searchCompleted.toLowerCase()))
 
-    if (isLoading) return (
-        <Box sx={{ textAlign: 'center', py: 10 }}>
-            <Typography color="text.secondary" sx={{ fontSize: '1.1rem' }}>Loading orders…</Typography>
-        </Box>
-    )
-
-    if (isError) return (
-        <Box sx={{ p: { xs: 1.5, sm: 2, md: 3 }, maxWidth: 1400, mx: 'auto' }}>
-            <Alert severity="error">
-                {error?.data?.message || error?.message || 'Failed to load orders.'}
-            </Alert>
-        </Box>
-    )
-
     // ── theme-aware card backgrounds ────────────────────────────────────────
     const cardBg = isDark ? '#1a1800' : '#fff'
 
     return (
+        <AsyncBoundary isLoading={isLoading} isError={isError} error={error} loadingHeight={400}>
         <Box sx={{ p: { xs: 1.5, sm: 2, md: 3 }, maxWidth: 1400, mx: 'auto' }}>
             <ConfirmDialog
                 open={confirmState.open}
@@ -735,6 +723,7 @@ const OrderList = () => {
                 </TableContainer>
             </SectionPanel>
         </Box>
+        </AsyncBoundary>
     )
 }
 

@@ -28,6 +28,7 @@ import {
 } from '../../../store/services/eventOrdersApi'
 import { buildBillDoc, billFilename } from '../../../assets/generateBill/buildBill'
 import ConfirmDialog from '../../ConfirmDialog'
+import AsyncBoundary from '../../AsyncBoundary'
 
 const GOLD = '#C9A227'
 const ACCENT = { approve: '#C9A227', confirmed: '#43a047', completed: '#78909c' }
@@ -247,13 +248,11 @@ export default function EventOrdersList() {
     const filteredConfirmed = confirmed.filter(o => o.customer?.fullName?.toLowerCase().includes(searchConfirmed.toLowerCase()))
     const filteredCompleted = completed.filter(o => o.customer?.fullName?.toLowerCase().includes(searchCompleted.toLowerCase()))
 
-    if (isLoading) return <Box sx={{ display: 'flex', justifyContent: 'center', pt: 10 }}><CircularProgress sx={{ color: GOLD }} /></Box>
-    if (isError || !event) return <Box sx={{ p: 3 }}><Alert severity="error">Event not found.</Alert></Box>
-
     const sectionProps = { isDark, cardBg, border, eventId: id, onView: handleView, onBill: handleBill, onDelete: handleDelete }
-    const totalOrders = (event.orders || []).length
+    const totalOrders = event ? (event.orders || []).length : 0
 
     return (
+        <AsyncBoundary isLoading={isLoading} isError={isError || !event} error={isError ? undefined : (!event ? { message: 'Event not found.' } : undefined)} loadingHeight={400}>
         <Box sx={{ p: { xs: 1.5, sm: 2, md: 3 }, bgcolor: bg, minHeight: '100vh' }}>
             <ConfirmDialog open={confirmState.open} title={confirmState.title} message={confirmState.message} confirmText="Remove"
                 onConfirm={confirmState.onConfirm} onCancel={() => setConfirmState(s => ({ ...s, open: false }))} />
@@ -323,5 +322,6 @@ export default function EventOrdersList() {
                 {...sectionProps}
             />
         </Box>
+        </AsyncBoundary>
     )
 }

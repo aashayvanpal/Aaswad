@@ -21,6 +21,7 @@ import {
     useDeleteEventOrderMutation,
 } from '../../store/services/eventOrdersApi'
 import ConfirmDialog from '../ConfirmDialog'
+import AsyncBoundary from '../AsyncBoundary'
 
 const GOLD = '#C9A227'
 
@@ -105,13 +106,11 @@ export default function EventOrders() {
         }
     })
 
-    if (isLoading) return <Box sx={{ display: 'flex', justifyContent: 'center', pt: 10 }}><CircularProgress sx={{ color: GOLD }} /></Box>
-    if (isError)   return <Box sx={{ p: 3 }}><Alert severity="error">{error?.data?.message || 'Failed to load events.'}</Alert></Box>
-
     const thCell = { fontWeight: 700, color: GOLD, borderBottom: `1px solid ${alpha(GOLD, 0.25)}`, fontSize: '0.95rem', textTransform: 'uppercase', letterSpacing: '0.04em', py: 2, px: 2.5 }
     const tdCell = { py: 2, px: 2.5, borderBottom: 'none' }
 
     return (
+        <AsyncBoundary isLoading={isLoading} isError={isError} error={error} loadingHeight={400}>
         <Box sx={{ p: { xs: 1.5, sm: 2, md: 3 }, bgcolor: bg, minHeight: '100vh' }}>
             <ConfirmDialog open={confirmState.open} title={confirmState.title} message={confirmState.message} confirmText="Delete"
                 onConfirm={confirmState.onConfirm} onCancel={() => setConfirmState(s => ({ ...s, open: false }))} />
@@ -217,5 +216,6 @@ export default function EventOrders() {
                 </TableContainer>
             </Paper>
         </Box>
+        </AsyncBoundary>
     )
 }

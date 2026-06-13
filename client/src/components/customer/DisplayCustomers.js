@@ -1,4 +1,5 @@
 import { useState } from "react"
+import AsyncBoundary from '../AsyncBoundary'
 import './DisplayCustomers.scss'
 import { Link } from "react-router-dom"
 import {
@@ -113,10 +114,7 @@ const DisplayCustomers = () => {
                 slotProps={{ input: { startAdornment: <InputAdornment position="start"><SearchIcon sx={{ color: textMuted, fontSize: '1.2rem' }} /></InputAdornment> } }}
             />
 
-            {isLoading && <Box sx={{ display: 'flex', justifyContent: 'center', pt: 8 }}><CircularProgress sx={{ color: GOLD }} /></Box>}
-            {isError && <Alert severity="error">{error?.data?.message || 'Failed to load customers.'}</Alert>}
-
-            {!isLoading && !isError && (
+            <AsyncBoundary isLoading={isLoading} isError={isError} error={error} loadingHeight={320}>
                 <Box sx={{ bgcolor: cardBg, border: `1px solid ${border}`, borderRadius: 3, overflow: 'hidden' }}>
                     {filtered.length === 0 ? (
                         <Box sx={{ py: 8, textAlign: 'center' }}>
@@ -188,7 +186,7 @@ const DisplayCustomers = () => {
                         )
                     })}
                 </Box>
-            )}
+            </AsyncBoundary>
         </Box>
     )
 }
