@@ -1,9 +1,12 @@
-import React, { createContext, useContext, useState, useMemo } from 'react'
+import React, { createContext, useContext, useState, useMemo, useEffect } from 'react'
 import { ThemeProvider } from '@mui/material/styles'
 import CssBaseline from '@mui/material/CssBaseline'
 import { darkTheme, lightTheme } from '../theme'
 
 const LS_KEY = 'aaswad-theme'
+
+// Returns true if the OS is currently in dark mode
+const osIsDark = () => window.matchMedia('(prefers-color-scheme: dark)').matches
 
 const ThemeContext = createContext({
     themeMode: 'dark',
@@ -15,6 +18,15 @@ export function AppThemeProvider({ children }) {
     const [themeMode, setThemeModeState] = useState(
         () => localStorage.getItem(LS_KEY) || 'dark'
     )
+    // Track OS preference so 'system' mode re-renders when it changes
+    const [osDark, setOsDark] = useState(osIsDark)
+
+    useEffect(() => {
+        const mq = window.matchMedia('(prefers-color-scheme: dark)')
+        const handler = (e) => setOsDark(e.matches)
+        mq.addEventListener('change', handler)
+        return () => mq.removeEventListener('change', handler)
+    }, [])
 
     const setThemeMode = (mode) => {
         localStorage.setItem(LS_KEY, mode)
@@ -23,13 +35,16 @@ export function AppThemeProvider({ children }) {
 
     const toggleTheme = () => setThemeMode(themeMode === 'dark' ? 'light' : 'dark')
 
+    // Resolve effective dark/light — 'system' defers to OS preference
+    const resolvedDark = themeMode === 'system' ? osDark : themeMode === 'dark'
+
     const theme = useMemo(
-        () => themeMode === 'dark' ? darkTheme : lightTheme,
-        [themeMode]
+        () => resolvedDark ? darkTheme : lightTheme,
+        [resolvedDark]
     )
 
     return (
-        <ThemeContext.Provider value={{ themeMode, toggleTheme, setThemeMode }}>
+        <ThemeContext.Provider value={{ themeMode, resolvedDark, toggleTheme, setThemeMode }}>
             <ThemeProvider theme={theme}>
                 <CssBaseline enableColorScheme />
                 {children}
@@ -51,8 +66,8 @@ export const useAppTheme = () => useContext(ThemeContext)
  *   const { bg, cardBg, textPrimary, textMuted, border, GOLD } = useThemeColors()
  */
 export function useThemeColors() {
-    const { themeMode } = useContext(ThemeContext)
-    const isDark = themeMode === 'dark'
+    const { resolvedDark } = useContext(ThemeContext)
+    const isDark = resolvedDark
 
     return {
         isDark,

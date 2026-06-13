@@ -9,6 +9,7 @@ import PersonIcon from '@mui/icons-material/Person'
 import UpdateIcon from '@mui/icons-material/Update'
 import DarkModeIcon from '@mui/icons-material/DarkMode'
 import LightModeIcon from '@mui/icons-material/LightMode'
+import BrightnessAutoIcon from '@mui/icons-material/BrightnessAuto'
 import PaletteIcon from '@mui/icons-material/Palette'
 import { appVersion } from '../config/main.client.js'
 import { useAppTheme } from '../context/ThemeContext'
@@ -42,7 +43,7 @@ export default function SettingsPage() {
                                 Theme
                             </Typography>
                             <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>
-                                {themeMode === 'dark' ? 'Dark — gold on black' : 'Light — warm ivory'}
+                                {themeMode === 'dark' ? 'Dark — gold on black' : themeMode === 'light' ? 'Light — warm ivory' : 'System — follows OS preference'}
                             </Typography>
                         </Box>
 
@@ -76,6 +77,10 @@ export default function SettingsPage() {
                             <ToggleButton value="light">
                                 <LightModeIcon sx={{ fontSize: '0.95rem' }} />
                                 Light
+                            </ToggleButton>
+                            <ToggleButton value="system">
+                                <BrightnessAutoIcon sx={{ fontSize: '0.95rem' }} />
+                                System
                             </ToggleButton>
                         </ToggleButtonGroup>
                     </Box>
