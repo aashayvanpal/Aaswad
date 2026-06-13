@@ -52,31 +52,33 @@ export default function Address({ formFields, setAddressFields, isDark }) {
                 const label = Object.keys(form)[0]
                 const value = form[label]
                 return (
-                    <Box key={index} sx={{ display: 'flex', gap: 1, alignItems: 'flex-start', flexWrap: 'wrap' }}>
-                        <TextField
-                            label="Label (Home, Office…)"
-                            value={label}
-                            onChange={e => updateLabel(index, e.target.value)}
-                            size="small"
-                            sx={{ ...inputSx, width: { xs: '100%', sm: 160 } }}
-                        />
-                        <TextField
-                            label="Address"
-                            value={value}
-                            onChange={e => updateValue(index, e.target.value)}
-                            size="small"
-                            multiline
-                            minRows={2}
-                            sx={{ ...inputSx, flex: 1, minWidth: 180 }}
-                        />
-                        {formFields.length > 1 && (
-                            <IconButton size="small" onClick={() => remove(index)}
-                                sx={{ color: textMuted, '&:hover': { color: '#ef5350' }, mt: 0.5 }}>
-                                <DeleteOutlineIcon fontSize="small" />
-                            </IconButton>
-                        )}
+                    <Box key={index} sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                        <Box sx={{ display: 'flex', gap: 1, alignItems: 'flex-start', flexWrap: 'wrap' }}>
+                            <TextField
+                                label="Label (Home, Office…)"
+                                value={label}
+                                onChange={e => updateLabel(index, e.target.value)}
+                                size="small"
+                                sx={{ ...inputSx, width: { xs: '100%', sm: 160 } }}
+                            />
+                            <TextField
+                                label="Address"
+                                value={value}
+                                onChange={e => updateValue(index, e.target.value)}
+                                size="small"
+                                multiline
+                                minRows={2}
+                                sx={{ ...inputSx, flex: 1, minWidth: 180 }}
+                            />
+                            {formFields.length > 1 && (
+                                <IconButton size="small" onClick={() => remove(index)}
+                                    sx={{ color: textMuted, '&:hover': { color: '#ef5350' }, mt: 0.5 }}>
+                                    <DeleteOutlineIcon fontSize="small" />
+                                </IconButton>
+                            )}
+                        </Box>
+                        {value && <DeliveryMap address={value} height={180} label="" showOsm={false} />}
                     </Box>
-                    {value && <DeliveryMap address={value} height={180} label="" showOsm={false} />}
                 )
             })}
             <Box>
