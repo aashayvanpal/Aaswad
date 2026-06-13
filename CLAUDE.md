@@ -58,18 +58,26 @@ When the user opens a session and tells me which group/feature we're working on,
 
 **Model:** Sonnet 4.6
 **Task:** Group 8 — Dashboard redesign (data is now fully in RTK cache via useAppPreload)
+**Branch:** Testing5 — merge to master when ready
 
-**Performance work completed (this session):**
-- Groups 10, 11, 11.5 all complete — see FEATURES.md
-- All admin pages use AsyncBoundary (spinner → cache → instant render)
-- RTK cache: 300s all services, 600s account, no refetchOnFocus (was causing 304 storms)
-- `useAppPreload` hook warms all 6 data collections on login (fires from Menu.js + MainLayout)
-- Orders completed section capped at 50 (415 orders was causing render lag) — "show all" button reveals rest
-- `content-visibility: auto` on item/menu cards — browser skips off-screen layout
-- Express gzip compression, jspdf separate chunk, moment/lodash removed from bundle
-- Startup race fixed: `wait-on /health` ensures client waits for server; nodemon uses `node` not `ts-node`
-- Shared `baseQueryWithRetry` in `client/src/store/baseQuery.js` — all services use retry(3)
-- `/account` cached 600s via `accountApi` — eliminates per-mount DB queries from UserOptions
+**This session completed:**
+- Groups 10, 11, 11.5, 7 (theme + mobile) — all done
+- `useThemeColors()` hook in ThemeContext.js — single source of truth for all brand colors across 20+ components (112 copy-paste instances eliminated)
+- `useAppPreload` cache warming — fires from Menu.js (first page after login) + MainLayout
+- RTK: 300s TTL, no refetchOnFocus, shared `baseQueryWithRetry` with retry(3)
+- Startup race fixed: `wait-on /health`, nodemon uses `node` not `ts-node`
+- `/account` RTK-cached 600s — eliminates per-mount DB queries
+- Orders completed section capped at 50 for instant render (415 → 50 initial components)
+- `content-visibility: auto` on item/menu cards
+- Express gzip, jspdf separate chunk, moment/lodash removed from bundle
+- Customer add/edit form fully rebuilt with MUI v9, RTK, maps in address entries
+- AsyncBoundary: early-return pattern for detail pages (JSX eager eval fix)
+- System theme (follows OS preference) — easy add, see ThemeContext.js
+
+**Backlog added this session:**
+- Group 9.3: Queries page RTK service
+- Maps refinement (10.9–10.12)
+- TypeScript migration (Group 13)
 
 ## Commands
 
