@@ -1,6 +1,7 @@
 import { Box, TextField, IconButton, Button } from '@mui/material'
 import AddIcon from '@mui/icons-material/Add'
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined'
+import DeliveryMap from '../../common/DeliveryMap'
 
 const GOLD = '#C9A227'
 
@@ -75,6 +76,7 @@ export default function Address({ formFields, setAddressFields, isDark }) {
                             </IconButton>
                         )}
                     </Box>
+                    {value && <DeliveryMap address={value} height={180} label="" showOsm={false} />}
                 )
             })}
             <Box>
