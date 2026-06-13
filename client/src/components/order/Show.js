@@ -21,7 +21,7 @@ import FormControl from '@mui/material/FormControl'
 import axios from '../../config/axios.js'
 import { Link, useNavigate } from 'react-router-dom'
 import { useDispatch } from 'react-redux'
-import { setEditingOrder, reorder } from '../../store/slices/cartSlice'
+import { setEditingOrder, reorder, setEditingEventSubOrder } from '../../store/slices/cartSlice'
 import ConfirmDialog from '../ConfirmDialog'
 import { useDeleteOrderMutation, useUpdateOrderMutation } from '../../store/services/ordersApi'
 import { Snackbar, Alert } from '@mui/material'
@@ -65,7 +65,7 @@ const STATUS_META = {
     rejected:  { label: 'Rejected',  className: 'mos__badge--rejected'  },
 }
 
-const ItemShow = ({ type, initialOrder, onPatch, backPath, contextLabel }) => {
+const ItemShow = ({ type, initialOrder, onPatch, backPath, contextLabel, eventId: eventIdProp, subOrderId: subOrderIdProp }) => {
 
     const [order, setOrder] = useState({})
     const [id, setId] = useState('')
@@ -238,7 +238,17 @@ const ItemShow = ({ type, initialOrder, onPatch, backPath, contextLabel }) => {
     }
 
     const EditOrder = () => {
-        dispatch(setEditingOrder(order))
+        if (eventIdProp && subOrderIdProp) {
+            // Event sub-order mode: wire cart so CustomerRequest routes
+            // the submit to updateSubOrder, not updateOrder
+            dispatch(setEditingEventSubOrder({
+                eventId: eventIdProp,
+                subOrderId: subOrderIdProp,
+                subOrder: order,
+            }))
+        } else {
+            dispatch(setEditingOrder(order))
+        }
         navigate('/menu')
     }
 

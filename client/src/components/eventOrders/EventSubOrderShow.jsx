@@ -68,6 +68,8 @@ export default function EventSubOrderShow() {
             onPatch={handlePatch}
             backPath={`/eventOrders/${eventId}`}
             contextLabel={event.eventName}
+            eventId={eventId}
+            subOrderId={subOrderId}
         />
     )
 }

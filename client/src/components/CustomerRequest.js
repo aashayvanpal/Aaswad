@@ -3,8 +3,9 @@ import axios from '../config/axios';
 import CustomerForm from './customer/Form.js'
 import { useSelector, useDispatch } from 'react-redux'
 import { clearCart, setEventId } from '../store/slices/cartSlice'
+import { useGetEventOrderQuery } from '../store/services/eventOrdersApi'
 import { useCreateOrderMutation, useUpdateOrderMutation } from '../store/services/ordersApi'
-import { useAddSubOrderMutation } from '../store/services/eventOrdersApi'
+import { useAddSubOrderMutation, useUpdateSubOrderMutation } from '../store/services/eventOrdersApi'
 import { slimOrderPayload } from '../utils/orderPayload'
 import { Snackbar, Alert } from '@mui/material'
 
@@ -30,10 +31,12 @@ const CustomerRequest = ({ type = "default" }) => {
     const cartItems = useSelector(state => state.cart.items)
     const editingOrder = useSelector(state => state.cart.editingOrder)
     const eventId = useSelector(state => state.cart.eventId)
+    const editingSubOrderId = useSelector(state => state.cart.editingSubOrderId)
 
     const [createOrder] = useCreateOrderMutation()
     const [updateOrder] = useUpdateOrderMutation()
     const [addSubOrder] = useAddSubOrderMutation()
+    const [updateSubOrder] = useUpdateSubOrderMutation()
 
     useEffect(() => {
         axios.get('/account', {
@@ -56,7 +59,28 @@ const CustomerRequest = ({ type = "default" }) => {
     }
 
     const handleCustomerSubmit = async ({ customer: customerData, transport, AdvanceAmount, misc }) => {
-        // If eventId is set in Redux, this is a sub-order for an event
+        // Event sub-order edit (items changed via /menu)
+        if (eventId && editingSubOrderId) {
+            const order = slimOrderPayload({
+                items: cartItems,
+                customer: customerData,
+                transport,
+                AdvanceAmount,
+                misc,
+                status: 'approve',
+            })
+            try {
+                await updateSubOrder({ eventId, subOrderId: editingSubOrderId, patch: order }).unwrap()
+                dispatch(clearCart())
+                setOpenSubmitEnquiryModal(true)
+            } catch (err) {
+                console.error('[CustomerRequest] updateSubOrder failed:', err)
+                setErrorMsg(errorMessage(err))
+            }
+            return
+        }
+
+        // New sub-order added to an event
         if (eventId) {
             const order = slimOrderPayload({
                 items: cartItems,
@@ -68,7 +92,7 @@ const CustomerRequest = ({ type = "default" }) => {
             })
             try {
                 await addSubOrder({ eventId, ...order }).unwrap()
-                dispatch(clearCart())   // clears eventId too
+                dispatch(clearCart())
                 setOpenSubmitEnquiryModal(true)
             } catch (err) {
                 console.error('[CustomerRequest] addSubOrder failed:', err)

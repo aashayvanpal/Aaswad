@@ -3,9 +3,11 @@ import { createSlice } from '@reduxjs/toolkit'
 const cartSlice = createSlice({
     name: 'cart',
     initialState: {
-        items: [],          // { _id, name, price, quantity, ...other item fields }
-        editingOrder: null, // full order object when editing an existing order
-        eventId: null,      // set when adding a sub-order to an event (replaces localStorage 'eventId')
+        items: [],
+        editingOrder: null,
+        eventId: null,
+        editingSubOrderId: null, // set when editing items of an event sub-order
+        prefillOrder: null,
     },
     reducers: {
         addItem(state, action) {
@@ -38,9 +40,27 @@ const cartSlice = createSlice({
             state.editingOrder = null
             state.prefillOrder = null
             state.eventId = null
+            state.editingSubOrderId = null
         },
         setEventId(state, action) {
             state.eventId = action.payload
+        },
+        // Edit items of an event sub-order: load items into cart,
+        // keep eventId + editingSubOrderId so CustomerRequest routes
+        // the submit to updateSubOrder instead of updateOrder.
+        setEditingEventSubOrder(state, action) {
+            const { eventId, subOrderId, subOrder } = action.payload
+            state.eventId = eventId
+            state.editingSubOrderId = subOrderId
+            state.editingOrder = null
+            state.prefillOrder = subOrder  // pre-fills customer form
+            state.items = (subOrder?.items || []).map(i => ({
+                _id: i.itemId || i._id,
+                name: i.name,
+                price: i.price,
+                measured: i.measured,
+                quantity: i.quantity || 1,
+            }))
         },
         setEditingOrder(state, action) {
             state.editingOrder = action.payload
@@ -76,6 +96,7 @@ export const {
     setEditingOrder,
     reorder,
     setEventId,
+    setEditingEventSubOrder,
 } = cartSlice.actions
 
 export default cartSlice.reducer
