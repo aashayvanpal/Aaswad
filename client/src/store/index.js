@@ -12,6 +12,7 @@ import { customersApi } from './services/customersApi'
 import { multiOrdersApi } from './services/multiOrdersApi'
 import { eventOrdersApi } from './services/eventOrdersApi'
 import { itemsApi } from './services/itemsApi'
+import { accountApi } from './services/accountApi'
 
 const cartPersistConfig = {
     key: 'cart',
@@ -25,6 +26,7 @@ const rootReducer = combineReducers({
     [multiOrdersApi.reducerPath]: multiOrdersApi.reducer,
     [eventOrdersApi.reducerPath]: eventOrdersApi.reducer,
     [itemsApi.reducerPath]: itemsApi.reducer,
+    [accountApi.reducerPath]: accountApi.reducer,
 })
 
 export const store = configureStore({
@@ -34,7 +36,7 @@ export const store = configureStore({
             serializableCheck: {
                 ignoredActions: [FLUSH, REHYDRATE, PAUSE, PERSIST, PURGE, REGISTER],
             },
-        }).concat(ordersApi.middleware, customersApi.middleware, multiOrdersApi.middleware, eventOrdersApi.middleware, itemsApi.middleware),
+        }).concat(ordersApi.middleware, customersApi.middleware, multiOrdersApi.middleware, eventOrdersApi.middleware, itemsApi.middleware, accountApi.middleware),
 })
 
 export const persistor = persistStore(store)

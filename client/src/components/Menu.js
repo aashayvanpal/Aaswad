@@ -1,9 +1,9 @@
-import React, { useState, useEffect, useMemo } from 'react'
+import React, { useState, useMemo } from 'react'
 import './Menu.scss'
 import CartModel from './CartModel.js'
 import noItemFound from '../images/no-item-found.svg'
 import LoadingSpinner from './LoadingSpinner.js'
-import { getUserDetails } from '../assets/user-functions.js'
+import { useGetAccountQuery } from '../store/services/accountApi'
 import { useSelector, useDispatch } from 'react-redux'
 import { useGetItemsQuery } from '../store/services/itemsApi'
 import { addItem, removeItem, clearCart } from '../store/slices/cartSlice'
@@ -42,8 +42,9 @@ const Menu = () => {
     // Only show items marked as visible on the menu
     const items = useMemo(() => allItems.filter(i => i.display === true), [allItems])
     const [inputSearch, setInputSearch] = useState('')
-    const [username, setUserName] = useState('')
-    const [userType, setUserType] = useState(false)
+    const { data: account } = useGetAccountQuery()
+    const username = account?.username || ''
+    const userType = account?.userType || ''
     const [showAlert, setShowAlert] = useState(false)
     const [category, setCategory] = useState('all')
     const [collapsed, setCollapsed] = useState(false)
@@ -80,22 +81,6 @@ const Menu = () => {
     const cartItemIds = cartItems.map(i => i._id)
     const cartCount = cartItems.length
 
-    useEffect(() => {
-        getUserDetails()
-            .then(res => {
-                setUserName(res.username)
-                setUserType(res.userType)
-            })
-            .catch((err) => {
-                // Only redirect on 401 (actual auth failure).
-                // Network errors / 5xx should not log the user out.
-                if (err?.response?.status === 401) {
-                    window.location.href = '/Signin'
-                } else {
-                    console.error('[Menu] getUserDetails failed:', err?.message)
-                }
-            })
-    }, [])
 
     const toggleItem = (item) => {
         if (cartItemIds.includes(item._id)) dispatch(removeItem(item._id))

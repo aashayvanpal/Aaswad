@@ -1,29 +1,9 @@
 import React from 'react'
-import UserButton from "./UserButton.js";
-import { getUserDetails } from '../assets/user-functions.js'
+import UserButton from './UserButton.js'
+import { useGetAccountQuery } from '../store/services/accountApi'
 
-
-export default class UserOptions extends React.Component {
-    constructor() {
-        super()
-        this.state = {
-            showUserButton: false,
-            username: ''
-        }
-    }
-
-    componentDidMount() {
-        getUserDetails()
-            .then(res => {
-                this.setState({ showUserButton: true })
-                this.setState({ username: res.username })
-            })
-
-    }
-
-    render() {
-        return (
-            <div>{this.state.showUserButton && <UserButton userName={this.state.username} />}</div>
-        )
-    }
+export default function UserOptions() {
+    const { data: account } = useGetAccountQuery()
+    if (!account) return null
+    return <UserButton userName={account.username} />
 }

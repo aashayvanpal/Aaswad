@@ -1,5 +1,10 @@
 import React from 'react'
 import { Link, useLocation } from 'react-router-dom'
+import { ordersApi } from '../store/services/ordersApi'
+import { itemsApi } from '../store/services/itemsApi'
+import { customersApi } from '../store/services/customersApi'
+import { multiOrdersApi } from '../store/services/multiOrdersApi'
+import { eventOrdersApi } from '../store/services/eventOrdersApi'
 import Box from '@mui/material/Box'
 import List from '@mui/material/List'
 import ListItemButton from '@mui/material/ListItemButton'
@@ -77,6 +82,22 @@ const GROUPS = [
 
 export default function NavigationBar({ onClose, onToggle, collapsed = false }) {
     const location = useLocation()
+
+    // Prefetch data when hovering a nav link — so by the time the user clicks,
+    // data is already in the RTK cache and the page renders instantly.
+    const prefetchOrders      = ordersApi.usePrefetch('getOrders')
+    const prefetchItems       = itemsApi.usePrefetch('getItems')
+    const prefetchCustomers   = customersApi.usePrefetch('getCustomers')
+    const prefetchMultiOrders = multiOrdersApi.usePrefetch('getMultiOrders')
+    const prefetchEventOrders = eventOrdersApi.usePrefetch('getEventOrders')
+
+    const PREFETCH_MAP = {
+        '/orders':      () => prefetchOrders(undefined,      { ifOlderThan: 30 }),
+        '/items':       () => prefetchItems(undefined,       { ifOlderThan: 30 }),
+        '/customers':   () => prefetchCustomers(undefined,   { ifOlderThan: 30 }),
+        '/multiOrders': () => prefetchMultiOrders(undefined, { ifOlderThan: 30 }),
+        '/eventOrders': () => prefetchEventOrders(undefined, { ifOlderThan: 30 }),
+    }
 
     return (
         <Box sx={{
@@ -171,6 +192,7 @@ export default function NavigationBar({ onClose, onToggle, collapsed = false }) 
                                         key={item.to}
                                         to={item.to}
                                         onClick={onClose}
+                                        onMouseEnter={() => PREFETCH_MAP[item.to]?.()}
                                         style={{ textDecoration: 'none', display: 'block' }}
                                     >
                                         <ListItemButton
