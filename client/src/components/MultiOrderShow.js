@@ -10,7 +10,7 @@ import EditIcon from '@mui/icons-material/Edit'
 import DeleteIcon from '@mui/icons-material/Delete'
 import ReceiptLongIcon from '@mui/icons-material/ReceiptLong'
 import { alpha } from '@mui/material/styles'
-import { useAppTheme } from '../context/ThemeContext'
+import { useThemeColors } from '../context/ThemeContext'
 import { useGetMultiOrderQuery, useDeleteMultiOrderMutation, useUpdateMultiOrderMutation } from '../store/services/multiOrdersApi'
 import ConfirmDialog from './ConfirmDialog'
 import DeliveryMap from './common/DeliveryMap'
@@ -30,8 +30,7 @@ const formatDate = (d) => {
 const MultiOrderShow = () => {
     const { id } = useParams()
     const navigate = useNavigate()
-    const { themeMode } = useAppTheme()
-    const isDark = themeMode === 'dark'
+    const { isDark, bg, cardBg, textPrimary, textMuted, border } = useThemeColors()
 
     const { data: order, isLoading, isError } = useGetMultiOrderQuery(id)
     const [deleteOrder] = useDeleteMultiOrderMutation()
@@ -49,11 +48,6 @@ const MultiOrderShow = () => {
     const [billUrl, setBillUrl] = useState(null)
     const [errorMsg, setErrorMsg] = useState(null)
 
-    const bg = isDark ? '#0f0e0b' : '#FDFAF4'
-    const cardBg = isDark ? '#1a1800' : '#fff'
-    const textPrimary = isDark ? 'rgba(255,255,255,0.88)' : '#1a1400'
-    const textMuted = isDark ? 'rgba(255,255,255,0.45)' : 'rgba(0,0,0,0.45)'
-    const border = isDark ? 'rgba(201,162,39,0.18)' : 'rgba(201,162,39,0.25)'
     const tdSx = { borderColor: border, fontSize: '0.88rem', py: 1 }
 
     const handleDelete = () => {

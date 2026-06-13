@@ -1,13 +1,11 @@
 import { useState } from 'react'
 import { Box, TextField, Button, Chip, Stack } from '@mui/material'
 import AddIcon from '@mui/icons-material/Add'
+import { useThemeColors } from '../../../context/ThemeContext'
 
-const GOLD = '#C9A227'
-
-export default function Language({ languages, setLanguages, isDark }) {
+export default function Language({ languages, setLanguages }) {
     const [input, setInput] = useState('')
-    const border = isDark ? 'rgba(201,162,39,0.18)' : 'rgba(201,162,39,0.25)'
-    const textMuted = isDark ? 'rgba(255,255,255,0.45)' : 'rgba(0,0,0,0.45)'
+    const { isDark, textMuted, border, GOLD } = useThemeColors()
 
     const add = () => {
         const trimmed = input.trim()

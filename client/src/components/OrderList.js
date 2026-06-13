@@ -9,7 +9,7 @@ import ConfirmDialog from './ConfirmDialog'
 import ReportModal from './ReportModal'
 import homeDeliveryMan from '../images/home-delivery-man.png'
 import serviceGif from '../images/service.gif'
-import { useAppTheme } from '../context/ThemeContext'
+import { useThemeColors } from '../context/ThemeContext'
 
 import {
     useGetOrdersQuery,
@@ -290,8 +290,7 @@ const SectionPanel = ({ accent, icon, label, count, controls, children, isDark, 
 
 // ── Main ─────────────────────────────────────────────────────────────────────
 const OrderList = () => {
-    const { themeMode } = useAppTheme()
-    const isDark = themeMode === 'dark'
+    const { isDark, cardBg } = useThemeColors()
 
     const [approves,   setApproves]   = useState([])
     const [confirmed,  setConfirmed]  = useState([])
@@ -434,9 +433,6 @@ const OrderList = () => {
     const COMPLETED_LIMIT = 50
     const visibleCompleted = showAllCompleted ? filteredCompleted : filteredCompleted.slice(0, COMPLETED_LIMIT)
     const hasMoreCompleted = !showAllCompleted && filteredCompleted.length > COMPLETED_LIMIT
-
-    // ── theme-aware card backgrounds ────────────────────────────────────────
-    const cardBg = isDark ? '#1a1800' : '#fff'
 
     return (
         <AsyncBoundary isLoading={isLoading} isError={isError} error={error} loadingHeight={400}>

@@ -8,14 +8,11 @@ import TableRow from '@mui/material/TableRow'
 import IconButton from '@mui/material/IconButton'
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined'
 import LocalShippingOutlinedIcon from '@mui/icons-material/LocalShippingOutlined'
-import { useAppTheme } from '../../context/ThemeContext'
+import { useThemeColors } from '../../context/ThemeContext'
 import '../../css/orderForms.scss'
 
 const TranportTable = (props) => {
-    const { themeMode } = useAppTheme()
-    const isDark = themeMode === 'dark'
-    const textPrimary = isDark ? 'rgba(255,255,255,0.88)' : '#1a1400'
-    const textMuted = isDark ? 'rgba(255,255,255,0.45)' : '#6b7280'
+    const { textPrimary, textMuted } = useThemeColors()
 
     const thCell = {
         backgroundColor: 'rgba(201,162,39,0.14)',

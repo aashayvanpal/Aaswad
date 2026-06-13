@@ -1,12 +1,10 @@
 import { Box, TextField, IconButton, Button, Typography } from '@mui/material'
 import AddIcon from '@mui/icons-material/Add'
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined'
+import { useThemeColors } from '../../../context/ThemeContext'
 
-const GOLD = '#C9A227'
-
-export default function PhoneNumber({ formFields, setFormFields, phoneNumberError, isDark }) {
-    const border = isDark ? 'rgba(201,162,39,0.18)' : 'rgba(201,162,39,0.25)'
-    const textMuted = isDark ? 'rgba(255,255,255,0.45)' : 'rgba(0,0,0,0.45)'
+export default function PhoneNumber({ formFields, setFormFields, phoneNumberError }) {
+    const { isDark, textMuted, border, GOLD } = useThemeColors()
 
     const inputSx = (hasError) => ({
         '& .MuiOutlinedInput-root': {

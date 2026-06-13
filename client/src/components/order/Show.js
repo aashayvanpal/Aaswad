@@ -24,7 +24,7 @@ import { setEditingOrder, reorder, setEditingEventSubOrder } from '../../store/s
 import ConfirmDialog from '../ConfirmDialog'
 import { useGetOrderQuery, useDeleteOrderMutation, useUpdateOrderMutation } from '../../store/services/ordersApi'
 import { Snackbar, Alert, Box, Stack, Typography, Chip } from '@mui/material'
-import { useAppTheme } from '../../context/ThemeContext'
+import { useThemeColors } from '../../context/ThemeContext'
 import { alpha } from '@mui/material/styles'
 
 const errorMessage = (err) =>
@@ -67,12 +67,7 @@ const STATUS_META = {
 }
 
 const ItemShow = ({ type, initialOrder, onPatch, backPath, contextLabel, eventId: eventIdProp, subOrderId: subOrderIdProp }) => {
-    const { themeMode } = useAppTheme()
-    const isDark = themeMode === 'dark'
-    const textPrimary = isDark ? 'rgba(255,255,255,0.88)' : '#1a1400'
-    const textMuted = isDark ? 'rgba(255,255,255,0.45)' : '#6b7280'
-    const cardBg = isDark ? '#1a1800' : '#ffffff'
-    const border = isDark ? 'rgba(201,162,39,0.18)' : 'rgba(201,162,39,0.25)'
+    const { isDark, textPrimary, textMuted, cardBg, border } = useThemeColors()
 
     const [order, setOrder] = useState({})
     const [id, setId] = useState('')

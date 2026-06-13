@@ -12,7 +12,7 @@ import {
 import { alpha } from '@mui/material/styles'
 import AssessmentIcon from '@mui/icons-material/Assessment'
 import InboxIcon from '@mui/icons-material/Inbox'
-import { useAppTheme } from '../context/ThemeContext'
+import { useThemeColors } from '../context/ThemeContext'
 
 const GOLD = '#C9A227'
 const GOLD_HOVER = '#e8c84d'
@@ -27,18 +27,13 @@ const statusMeta = (status) => STATUS_META[status] || { label: status, bg: 'rgba
 
 const ReportModal = ({ buttonLabel, report = [] }) => {
     const [open, setOpen] = useState(false)
-    const { themeMode } = useAppTheme()
-    const isDark = themeMode === 'dark'
+    const { isDark, cardBg: paperBg, textPrimary, textMuted } = useThemeColors()
+    const borderCol = isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.06)'
 
     const safeReport = report || []
     const grandTotal    = safeReport.reduce((acc, o) => acc + (o.amount || 0), 0)
     const pendingTotal  = safeReport.filter(o => o.status === 'approve').reduce((acc, o) => acc + (o.amount || 0), 0)
     const confirmedTotal = safeReport.filter(o => o.status === 'confirmed').reduce((acc, o) => acc + (o.amount || 0), 0)
-
-    const paperBg   = isDark ? '#1a1800' : '#fff'
-    const borderCol = isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.06)'
-    const textPrimary = isDark ? 'rgba(255,255,255,0.9)' : '#1a1400'
-    const textMuted   = isDark ? 'rgba(255,255,255,0.45)' : 'rgba(0,0,0,0.45)'
 
     return (
         <>

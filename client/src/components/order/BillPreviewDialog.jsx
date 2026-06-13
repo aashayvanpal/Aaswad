@@ -8,7 +8,7 @@ import DownloadIcon from '@mui/icons-material/Download'
 import PrintIcon from '@mui/icons-material/Print'
 import WhatsAppIcon from '@mui/icons-material/WhatsApp'
 import ReceiptLongIcon from '@mui/icons-material/ReceiptLong'
-import { useAppTheme } from '../../context/ThemeContext'
+import { useThemeColors } from '../../context/ThemeContext'
 import { buildBillDoc, billFilename } from '../../assets/generateBill/buildBill'
 
 const GOLD = '#C9A227'
@@ -20,8 +20,8 @@ const GOLD = '#C9A227'
  */
 export default function BillPreviewDialog({ open, onClose, order, variant = 'itemized' }) {
     const title = variant === 'perPlate' ? 'Per-plate Bill' : 'Itemized Bill'
-    const { themeMode } = useAppTheme()
-    const isDark = themeMode === 'dark'
+    const { isDark, cardBg: paperBg, textPrimary: textColor } = useThemeColors()
+    const headBg = isDark ? '#100f0b' : '#fff'
     const iframeRef = useRef(null)
     const [blobUrl, setBlobUrl] = useState(null)
     const [error, setError] = useState(null)
@@ -94,10 +94,6 @@ export default function BillPreviewDialog({ open, onClose, order, variant = 'ite
         window.open(wa, '_blank')
         setNotice('PDF downloaded — attach it in the WhatsApp chat that just opened.')
     }
-
-    const paperBg = isDark ? '#1a1800' : '#fff'
-    const headBg = isDark ? '#100f0b' : '#fff'
-    const textColor = isDark ? 'rgba(255,255,255,0.9)' : '#1a1400'
 
     return (
         <>

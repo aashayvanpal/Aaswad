@@ -400,7 +400,7 @@ The app supports **dark** and **light** themes switchable from `/settings`. Pref
 | File | Role |
 |---|---|
 | `client/src/theme.js` | Exports `darkTheme`, `lightTheme` (both via `createTheme`), and `createAppTheme` helpers. Shared typography + component overrides extracted into `sharedComponents`. Date picker overrides generated per-mode via `pickerOverrides(mode)`. |
-| `client/src/context/ThemeContext.js` | `AppThemeProvider` — reads `localStorage`, provides `{ themeMode, toggleTheme, setThemeMode }` via `useAppTheme()` hook. Wraps MUI `ThemeProvider` + `CssBaseline` internally. |
+| `client/src/context/ThemeContext.js` | `AppThemeProvider` — reads `localStorage`, provides `{ themeMode, toggleTheme, setThemeMode }` via `useAppTheme()` hook. Also exports `useThemeColors()` — the single source of truth for all brand colours. Wraps MUI `ThemeProvider` + `CssBaseline` internally. |
 | `client/src/index.js` | Wraps the app in `<AppThemeProvider>` instead of a static `<ThemeProvider>`. |
 | `client/src/components/SettingsPage.js` | Exposes a `ToggleButtonGroup` (Dark / Light) that calls `setThemeMode`. |
 
@@ -423,14 +423,33 @@ The app supports **dark** and **light** themes switchable from `/settings`. Pref
 
 ### Adding theme-awareness to a component
 
+**Always use `useThemeColors()` — never copy-paste the color block.**
+
 ```jsx
-import { useAppTheme } from '../context/ThemeContext'
+import { useThemeColors } from '../context/ThemeContext'
 
-const { themeMode } = useAppTheme()
-const isDark = themeMode === 'dark'
-
-const cardBg = isDark ? '#1a1800' : '#ffffff'
+const { isDark, bg, cardBg, textPrimary, textMuted, border, GOLD, inputSx } = useThemeColors()
 ```
+
+`useThemeColors()` returns the full brand palette for the current mode:
+
+| Token | Dark | Light |
+|---|---|---|
+| `bg` | `#0f0e0b` | `#FDFAF4` |
+| `cardBg` | `#1a1800` | `#ffffff` |
+| `textPrimary` | `rgba(255,255,255,0.88)` | `#1a1400` |
+| `textMuted` | `rgba(255,255,255,0.45)` | `rgba(0,0,0,0.45)` |
+| `textMed` | `rgba(255,255,255,0.55)` | `rgba(0,0,0,0.55)` |
+| `border` | `rgba(201,162,39,0.18)` | `rgba(201,162,39,0.28)` |
+| `GOLD` | `#C9A227` | `#C9A227` |
+| `GOLD_HOVER` | `#e8c84d` | `#e8c84d` |
+| `GOLD_BG` | `rgba(201,162,39,0.08)` | `rgba(201,162,39,0.08)` |
+| `STATUS.approve/confirmed/completed/rejected` | brand status colors | same |
+| `inputSx` | MUI TextField sx object with brand focus styles | same pattern |
+| `isDark` | `true` | `false` |
+| `sidebarBg` | `#100f0b` | `#100f0b` (always dark) |
+
+Use `useAppTheme()` only when you need `toggleTheme` or `setThemeMode` (e.g. SettingsPage). For all other components, `useThemeColors()` is sufficient.
 
 Never hardcode dark-only colours in components that appear in both themes. The sidebar (`NavigationBar`) is the only component exempt — it stays dark in both modes.
 
@@ -847,7 +866,7 @@ Act as a Principal Backend Architect designing secure, scalable APIs for a Node.
 - [x] Price and qty input sizes increased
 
 ### 2. Light & Dark Theme — Root-level Audit & Fix
-- [ ] Audit every component for hardcoded dark-only hex colors (replace with `isDark ? ... : ...` or MUI `palette` tokens)
+- [x] Audit every component for hardcoded dark-only hex colors — done: `useThemeColors()` hook is now the single source of truth across all 20+ admin components
 - [ ] Verify `CssBaseline` + body background switches correctly on theme toggle
 - [ ] Ensure MUI `palette.text.primary / secondary` and `palette.background.default / paper` are used instead of raw hex where possible
 - [ ] Check scrollbar, input, and select styling in both themes

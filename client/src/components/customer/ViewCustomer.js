@@ -13,10 +13,8 @@ import DeliveryMap from '../common/DeliveryMap'
 import { alpha } from '@mui/material/styles'
 import { useGetCustomerQuery } from '../../store/services/customersApi'
 import { useGetOrdersQuery } from '../../store/services/ordersApi'
-import { useAppTheme } from '../../context/ThemeContext'
+import { useThemeColors } from '../../context/ThemeContext'
 import AsyncBoundary from '../AsyncBoundary'
-
-const GOLD = '#C9A227'
 
 const formatDate = (d) => {
     if (!d) return '—'
@@ -27,17 +25,10 @@ const formatDate = (d) => {
 const ViewCustomer = () => {
     const { id } = useParams()
     const navigate = useNavigate()
-    const { themeMode } = useAppTheme()
-    const isDark = themeMode === 'dark'
+    const { isDark, bg, cardBg, textPrimary, textMuted, border, GOLD } = useThemeColors()
 
     const { data: customer, isLoading: cLoading, isError: cError } = useGetCustomerQuery(id)
     const { data: allOrders = [] } = useGetOrdersQuery()
-
-    const bg = isDark ? '#0f0e0b' : '#FDFAF4'
-    const cardBg = isDark ? '#1a1800' : '#fff'
-    const textPrimary = isDark ? 'rgba(255,255,255,0.88)' : '#1a1400'
-    const textMuted = isDark ? 'rgba(255,255,255,0.45)' : 'rgba(0,0,0,0.45)'
-    const border = isDark ? 'rgba(201,162,39,0.18)' : 'rgba(201,162,39,0.25)'
 
     // Filter orders belonging to this customer
     const customerOrders = allOrders.filter(o => o.customer?.customerId === id)

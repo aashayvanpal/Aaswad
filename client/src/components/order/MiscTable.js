@@ -9,14 +9,11 @@ import IconButton from '@mui/material/IconButton'
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined'
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
 import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined'
-import { useAppTheme } from '../../context/ThemeContext'
+import { useThemeColors } from '../../context/ThemeContext'
 import './MiscTable.scss'
 
 const MiscTable = ({ miscItems, editMiscTable, deleteMiscTable }) => {
-    const { themeMode } = useAppTheme()
-    const isDark = themeMode === 'dark'
-    const textPrimary = isDark ? 'rgba(255,255,255,0.88)' : '#1a1400'
-    const textMuted = isDark ? 'rgba(255,255,255,0.45)' : '#6b7280'
+    const { isDark, textPrimary, textMuted } = useThemeColors()
 
     const thCell = {
         backgroundColor: 'rgba(201,162,39,0.14)',

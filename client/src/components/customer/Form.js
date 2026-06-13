@@ -37,7 +37,7 @@ import ClearIcon from '@mui/icons-material/Clear'
 
 import HDToolTip from './HDToolTip.js'
 import ServiceToolTip from './ServiceToolTip.js'
-import { useAppTheme } from '../../context/ThemeContext'
+import { useThemeColors } from '../../context/ThemeContext'
 
 const GOLD = '#C9A227'
 
@@ -51,16 +51,8 @@ const sectionLabel = {
 }
 
 const CustomerForm = (props) => {
-    const { themeMode } = useAppTheme()
-    const isDark = themeMode === 'dark'
-
-    const BG        = isDark ? '#0f0e0b' : '#E8DCC8'
-    const CARD_BG   = isDark ? '#1a1800' : '#ffffff'
-    const BORDER    = isDark ? 'rgba(201,162,39,0.18)' : 'rgba(201,162,39,0.28)'
-    const SHADOW    = isDark ? '0 2px 16px rgba(0,0,0,0.4)' : '0 2px 16px rgba(201,162,39,0.12)'
-    const TEXT      = isDark ? 'rgba(255,255,255,0.87)' : '#1a1400'
-    const TEXT_MED  = isDark ? 'rgba(255,255,255,0.6)' : 'rgba(0,0,0,0.6)'
-    const TEXT_MUTED = isDark ? 'rgba(255,255,255,0.3)' : 'rgba(0,0,0,0.35)'
+    const { isDark, bg: BG, cardBg: CARD_BG, border: BORDER, textPrimary: TEXT, textMed: TEXT_MED, textMuted: TEXT_MUTED } = useThemeColors()
+    const SHADOW = isDark ? '0 2px 16px rgba(0,0,0,0.4)' : '0 2px 16px rgba(201,162,39,0.12)'
 
     const inputSx = {
         '& .MuiOutlinedInput-root': {

@@ -13,27 +13,18 @@ import PersonIcon from '@mui/icons-material/Person'
 import AddIcon from '@mui/icons-material/Add'
 import { alpha } from '@mui/material/styles'
 import { useGetCustomersQuery, useDeleteCustomerMutation } from "../../store/services/customersApi"
-import { useAppTheme } from "../../context/ThemeContext"
+import { useThemeColors } from "../../context/ThemeContext"
 import ConfirmDialog from '../ConfirmDialog'
-
-const GOLD = '#C9A227'
 
 const initials = (name = '') => name.trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase()
 
 const DisplayCustomers = () => {
-    const { themeMode } = useAppTheme()
-    const isDark = themeMode === 'dark'
+    const { isDark, bg, cardBg, textPrimary, textMuted, border, GOLD } = useThemeColors()
     const [search, setSearch] = useState('')
     const [confirmState, setConfirmState] = useState({ open: false })
 
     const { data: customers = [], isLoading, isError, error } = useGetCustomersQuery()
     const [deleteCustomer] = useDeleteCustomerMutation()
-
-    const bg = isDark ? '#0f0e0b' : '#FDFAF4'
-    const cardBg = isDark ? '#1a1800' : '#fff'
-    const textPrimary = isDark ? 'rgba(255,255,255,0.88)' : '#1a1400'
-    const textMuted = isDark ? 'rgba(255,255,255,0.45)' : 'rgba(0,0,0,0.45)'
-    const border = isDark ? 'rgba(201,162,39,0.18)' : 'rgba(201,162,39,0.25)'
 
     const q = search.toLowerCase()
     const filtered = customers.filter(c => {

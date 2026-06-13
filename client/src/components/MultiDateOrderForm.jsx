@@ -26,7 +26,7 @@ import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import AddIcon from '@mui/icons-material/Add'
 import DeleteIcon from '@mui/icons-material/Delete'
 import { alpha } from '@mui/material/styles'
-import { useAppTheme } from '../context/ThemeContext'
+import { useThemeColors } from '../context/ThemeContext'
 import { useGetItemsQuery } from '../store/services/itemsApi'
 import { useGetCustomersQuery } from '../store/services/customersApi'
 import { useCreateMultiOrderMutation, useUpdateMultiOrderMutation, useGetMultiOrderQuery } from '../store/services/multiOrdersApi'
@@ -370,8 +370,7 @@ const SlotCard = ({ slot, onUpdate, onRemove, allItems, isDark, border, textPrim
 
 // ─── Main form ────────────────────────────────────────────────────
 export default function MultiDateOrderForm() {
-    const { themeMode } = useAppTheme()
-    const isDark = themeMode === 'dark'
+    const { isDark, bg, cardBg, textPrimary, textMuted, border, inputSx } = useThemeColors()
     const navigate = useNavigate()
     const { id: editId } = useParams()
     const isEditing = Boolean(editId)
@@ -415,23 +414,6 @@ export default function MultiDateOrderForm() {
             setDates(uniqueDates)
         }
     }, [existingOrder])
-
-    const bg = isDark ? '#0f0e0b' : '#FDFAF4'
-    const cardBg = isDark ? '#1a1800' : '#fff'
-    const textPrimary = isDark ? 'rgba(255,255,255,0.88)' : '#1a1400'
-    const textMuted = isDark ? 'rgba(255,255,255,0.45)' : 'rgba(0,0,0,0.45)'
-    const border = isDark ? 'rgba(201,162,39,0.18)' : 'rgba(201,162,39,0.25)'
-
-    const inputSx = {
-        '& .MuiOutlinedInput-root': {
-            bgcolor: cardBg, color: textPrimary,
-            '& fieldset': { borderColor: border },
-            '&:hover fieldset': { borderColor: GOLD },
-            '&.Mui-focused fieldset': { borderColor: GOLD },
-        },
-        '& .MuiInputLabel-root': { color: textMuted },
-        '& .MuiInputLabel-root.Mui-focused': { color: GOLD },
-    }
 
     // Group slots by date for accordion display
     const dateGroups = useMemo(() => {

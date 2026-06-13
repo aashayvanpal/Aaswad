@@ -7,11 +7,9 @@ import {
 import ArrowBackIcon from '@mui/icons-material/ArrowBack'
 import EditIcon from '@mui/icons-material/Edit'
 import { alpha } from '@mui/material/styles'
-import { useAppTheme } from '../../context/ThemeContext'
+import { useThemeColors } from '../../context/ThemeContext'
 import { useGetItemQuery } from '../../store/services/itemsApi'
 import AsyncBoundary from '../AsyncBoundary'
-
-const GOLD = '#C9A227'
 
 const itemImageUrl = (imgUrl) => {
     if (!imgUrl || imgUrl === 'default.png') return null
@@ -21,16 +19,9 @@ const itemImageUrl = (imgUrl) => {
 
 const ItemShow = () => {
     const { id } = useParams()
-    const { themeMode } = useAppTheme()
-    const isDark = themeMode === 'dark'
+    const { isDark, bg, cardBg, textPrimary, textMuted, border, GOLD } = useThemeColors()
 
     const { data: item, isLoading, isError, error } = useGetItemQuery(id)
-
-    const bg = isDark ? '#0f0e0b' : '#FDFAF4'
-    const cardBg = isDark ? '#1a1800' : '#fff'
-    const textPrimary = isDark ? 'rgba(255,255,255,0.88)' : '#1a1400'
-    const textMuted = isDark ? 'rgba(255,255,255,0.45)' : 'rgba(0,0,0,0.45)'
-    const border = isDark ? 'rgba(201,162,39,0.18)' : 'rgba(201,162,39,0.25)'
 
     if (isLoading) return (
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 400 }}>

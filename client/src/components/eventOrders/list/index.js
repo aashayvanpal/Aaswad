@@ -19,7 +19,7 @@ import SearchIcon        from '@mui/icons-material/Search'
 import ArrowUpwardIcon   from '@mui/icons-material/ArrowUpward'
 import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward'
 import InboxIcon         from '@mui/icons-material/Inbox'
-import { useAppTheme }   from '../../../context/ThemeContext'
+import { useThemeColors }   from '../../../context/ThemeContext'
 import { setEventId }    from '../../../store/slices/cartSlice'
 import {
     useGetEventOrderQuery,
@@ -171,8 +171,7 @@ export default function EventOrdersList() {
     const { id } = useParams()
     const navigate = useNavigate()
     const dispatch = useDispatch()
-    const { themeMode } = useAppTheme()
-    const isDark = themeMode === 'dark'
+    const { isDark, bg, cardBg, textPrimary, textMuted, border } = useThemeColors()
 
     const [pending,   setPending]   = useState([])
     const [confirmed, setConfirmed] = useState([])
@@ -202,12 +201,6 @@ export default function EventOrdersList() {
             const bd = new Date(b.customer?.eventDate || 0)
             return dir === 'asc' ? bd - ad : ad - bd
         }))
-
-    const bg = isDark ? '#0f0e0b' : '#FDFAF4'
-    const cardBg = isDark ? '#1a1800' : '#fff'
-    const textPrimary = isDark ? 'rgba(255,255,255,0.88)' : '#1a1400'
-    const textMuted = isDark ? 'rgba(255,255,255,0.45)' : 'rgba(0,0,0,0.45)'
-    const border = isDark ? 'rgba(201,162,39,0.18)' : 'rgba(201,162,39,0.25)'
 
     const handleAddSubOrder = () => { dispatch(setEventId(id)); navigate('/menu') }
 

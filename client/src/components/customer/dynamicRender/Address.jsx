@@ -2,12 +2,10 @@ import { Box, TextField, IconButton, Button } from '@mui/material'
 import AddIcon from '@mui/icons-material/Add'
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined'
 import DeliveryMap from '../../common/DeliveryMap'
+import { useThemeColors } from '../../../context/ThemeContext'
 
-const GOLD = '#C9A227'
-
-export default function Address({ formFields, setAddressFields, isDark }) {
-    const border = isDark ? 'rgba(201,162,39,0.18)' : 'rgba(201,162,39,0.25)'
-    const textMuted = isDark ? 'rgba(255,255,255,0.45)' : 'rgba(0,0,0,0.45)'
+export default function Address({ formFields, setAddressFields }) {
+    const { isDark, textMuted, border, GOLD } = useThemeColors()
 
     const inputSx = {
         '& .MuiOutlinedInput-root': {

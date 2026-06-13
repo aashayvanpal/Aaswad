@@ -31,7 +31,7 @@ import Tooltip from '@mui/material/Tooltip'
 import PhoneOutlinedIcon from '@mui/icons-material/PhoneOutlined'
 import NavigationBar from './NavigationBar'
 import UserOptions from './UserOptions'
-import { useAppTheme } from '../context/ThemeContext'
+import { useThemeColors } from '../context/ThemeContext'
 
 const SIDEBAR_W = 240
 const SIDEBAR_COLLAPSED_W = 64
@@ -58,8 +58,7 @@ const Menu = () => {
     const [listening, setListening] = useState(false)
     const muiTheme = useTheme()
     const isMobile = useMediaQuery(muiTheme.breakpoints.down('md'))
-    const { themeMode } = useAppTheme()
-    const isDark = themeMode === 'dark'
+    const { isDark } = useThemeColors()
 
     // ── colour tokens ──────────────────────────────────────────────
     const pageBg         = isDark ? '#0f0e0b'                    : '#E8DCC8'

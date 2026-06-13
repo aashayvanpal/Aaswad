@@ -12,7 +12,7 @@ import MenuIcon from '@mui/icons-material/Menu'
 import logo from '../images/aaswad-logo.svg'
 import NavigationBar from './NavigationBar'
 import UserOptions from './UserOptions'
-import { useAppTheme } from '../context/ThemeContext'
+import { useAppTheme, useThemeColors } from '../context/ThemeContext'
 import { useAppPreload } from '../hooks/useAppPreload'
 import './Header.scss'
 
@@ -26,12 +26,12 @@ export default function MainLayout() {
     const [mobileOpen, setMobileOpen] = useState(false)
     const [collapsed, setCollapsed] = useState(false)
     const { themeMode } = useAppTheme()
-    const isDark = themeMode === 'dark'
+    const { isDark, bg } = useThemeColors()
 
     const sidebarW = collapsed ? SIDEBAR_COLLAPSED_W : SIDEBAR_W
 
     return (
-        <Box sx={{ display: 'flex', minHeight: '100vh', bgcolor: isDark ? '#0f0e0b' : '#FDFAF4' }}>
+        <Box sx={{ display: 'flex', minHeight: '100vh', bgcolor: bg }}>
 
             {/* Desktop: persistent sidebar */}
             {!isMobile && (

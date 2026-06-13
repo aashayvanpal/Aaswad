@@ -14,7 +14,7 @@ import VisibilityIcon    from '@mui/icons-material/Visibility'
 import SearchIcon        from '@mui/icons-material/Search'
 import EventIcon         from '@mui/icons-material/Event'
 import InboxIcon         from '@mui/icons-material/Inbox'
-import { useAppTheme }   from '../../context/ThemeContext'
+import { useThemeColors }   from '../../context/ThemeContext'
 import {
     useGetEventOrdersQuery,
     useCreateEventOrderMutation,
@@ -76,8 +76,7 @@ const CreateEventDialog = ({ open, onClose, onCreated, isDark, cardBg, border, t
 }
 
 export default function EventOrders() {
-    const { themeMode } = useAppTheme()
-    const isDark = themeMode === 'dark'
+    const { isDark, bg, cardBg, textPrimary, textMuted, border } = useThemeColors()
     const navigate = useNavigate()
     const [search, setSearch] = useState('')
     const [createOpen, setCreateOpen] = useState(false)
@@ -86,12 +85,6 @@ export default function EventOrders() {
 
     const { data: events = [], isLoading, isError, error } = useGetEventOrdersQuery()
     const [deleteEvent] = useDeleteEventOrderMutation()
-
-    const bg = isDark ? '#0f0e0b' : '#FDFAF4'
-    const cardBg = isDark ? '#1a1800' : '#fff'
-    const textPrimary = isDark ? 'rgba(255,255,255,0.88)' : '#1a1400'
-    const textMuted = isDark ? 'rgba(255,255,255,0.45)' : 'rgba(0,0,0,0.45)'
-    const border = isDark ? 'rgba(201,162,39,0.18)' : 'rgba(201,162,39,0.25)'
 
     const filtered = events.filter(e => e.eventName?.toLowerCase().includes(search.toLowerCase()))
 

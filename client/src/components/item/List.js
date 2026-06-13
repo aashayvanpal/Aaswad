@@ -12,7 +12,7 @@ import DeleteIcon from '@mui/icons-material/Delete'
 import VisibilityIcon from '@mui/icons-material/Visibility'
 import SortIcon from '@mui/icons-material/Sort'
 import { alpha } from '@mui/material/styles'
-import { useAppTheme } from '../../context/ThemeContext'
+import { useThemeColors } from '../../context/ThemeContext'
 import { useGetItemsQuery, useUpdateItemMutation, useDeleteItemMutation } from '../../store/services/itemsApi'
 import ConfirmDialog from '../ConfirmDialog'
 
@@ -167,8 +167,7 @@ const ItemCard = memo(({ item, isDark, onDelete, onToggleDisplay, onView }) => {
 ItemCard.displayName = 'ItemCard'
 
 const ItemList = () => {
-    const { themeMode } = useAppTheme()
-    const isDark = themeMode === 'dark'
+    const { isDark, bg, cardBg, textPrimary, textMuted, border } = useThemeColors()
     const navigate = useNavigate()
 
     const { data: items = [], isLoading, isError, error } = useGetItemsQuery()
@@ -178,12 +177,6 @@ const ItemList = () => {
     const [categoryFilter, setCategoryFilter] = useState('all')
     const [sort, setSort] = useState('name-asc')
     const [confirmState, setConfirmState] = useState({ open: false })
-
-    const bg = isDark ? '#0f0e0b' : '#FDFAF4'
-    const cardBg = isDark ? '#1a1800' : '#fff'
-    const textPrimary = isDark ? 'rgba(255,255,255,0.88)' : '#1a1400'
-    const textMuted = isDark ? 'rgba(255,255,255,0.4)' : 'rgba(0,0,0,0.45)'
-    const border = isDark ? 'rgba(201,162,39,0.18)' : 'rgba(201,162,39,0.28)'
 
     const allCategories = useMemo(() => {
         const cats = new Set(['all'])

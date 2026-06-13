@@ -2,7 +2,7 @@ import React from 'react'
 import { Box, Typography, Stack, Button } from '@mui/material'
 import MapIcon from '@mui/icons-material/Map'
 import OpenInNewIcon from '@mui/icons-material/OpenInNew'
-import { useAppTheme } from '../../context/ThemeContext'
+import { useThemeColors } from '../../context/ThemeContext'
 
 const GOLD = '#C9A227'
 
@@ -31,10 +31,7 @@ export default function DeliveryMap({
 }) {
     if (!address && !placeId) return null
 
-    const { themeMode } = useAppTheme()
-    const isDark = themeMode === 'dark'
-    const textMuted = isDark ? 'rgba(255,255,255,0.45)' : 'rgba(0,0,0,0.45)'
-    const border = isDark ? 'rgba(201,162,39,0.18)' : 'rgba(201,162,39,0.28)'
+    const { textMuted, border } = useThemeColors()
 
     const mapsKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY
     const encoded = address ? encodeURIComponent(address) : null

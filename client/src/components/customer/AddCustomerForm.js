@@ -8,28 +8,19 @@ import {
 } from '@mui/material'
 import ArrowBackIcon from '@mui/icons-material/ArrowBack'
 import { alpha } from '@mui/material/styles'
-import { useAppTheme } from '../../context/ThemeContext'
+import { useThemeColors } from '../../context/ThemeContext'
 import { useCreateCustomerMutation, useUpdateCustomerMutation, useGetCustomerQuery } from '../../store/services/customersApi'
 import { validateMobile } from '../../utils/validation'
 import PhoneNumber from './dynamicRender/PhoneNumber'
 import Address from './dynamicRender/Address'
 import Language from './dynamicRender/Language'
 
-const GOLD = '#C9A227'
-
 export default function AddCustomerForm() {
     const navigate = useNavigate()
     const location = useLocation()
     const { id: editId } = useParams()
     const isEditing = Boolean(editId)
-    const { themeMode } = useAppTheme()
-    const isDark = themeMode === 'dark'
-
-    const bg       = isDark ? '#0f0e0b' : '#FDFAF4'
-    const cardBg   = isDark ? '#1a1800' : '#fff'
-    const border   = isDark ? 'rgba(201,162,39,0.18)' : 'rgba(201,162,39,0.25)'
-    const textPrimary = isDark ? 'rgba(255,255,255,0.88)' : '#1a1400'
-    const textMuted   = isDark ? 'rgba(255,255,255,0.45)' : 'rgba(0,0,0,0.45)'
+    const { isDark, bg, cardBg, border, textPrimary, textMuted, GOLD } = useThemeColors()
 
     const inputSx = {
         '& .MuiOutlinedInput-root': {
@@ -230,7 +221,6 @@ export default function AddCustomerForm() {
                                 formFields={phoneNumbers}
                                 setFormFields={setPhoneNumbers}
                                 phoneNumberError={phoneNumberError}
-                                isDark={isDark}
                             />
                         </Box>
 
@@ -240,14 +230,13 @@ export default function AddCustomerForm() {
                             <Address
                                 formFields={addresses}
                                 setAddressFields={setAddresses}
-                                isDark={isDark}
                             />
                         </Box>
 
                         {/* Languages */}
                         <Box sx={{ bgcolor: cardBg, border: `1px solid ${border}`, borderRadius: 3, p: { xs: 2, md: 2.5 } }}>
                             <SectionLabel>Languages</SectionLabel>
-                            <Language languages={languages} setLanguages={setLanguages} isDark={isDark} />
+                            <Language languages={languages} setLanguages={setLanguages} />
                         </Box>
                     </Box>
 

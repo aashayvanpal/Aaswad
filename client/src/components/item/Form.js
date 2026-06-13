@@ -8,7 +8,7 @@ import AddIcon from '@mui/icons-material/Add'
 import { alpha } from '@mui/material/styles'
 import { Link } from 'react-router-dom'
 import AddIngredientModal from '../ingredients/modals/addIngredientsModal'
-import { useAppTheme } from '../../context/ThemeContext'
+import { useThemeColors } from '../../context/ThemeContext'
 
 const GOLD = '#C9A227'
 const KNOWN_CATEGORIES = ['breakfast', 'lunch', 'dinner', 'snacks', 'drinks', 'desserts', 'special']
@@ -17,8 +17,7 @@ const KNOWN_CATEGORIES = ['breakfast', 'lunch', 'dinner', 'snacks', 'drinks', 'd
 const withoutAll = (cat) => (Array.isArray(cat) ? cat.filter(c => c !== 'all') : [])
 
 const ItemForm = (props) => {
-    const { themeMode } = useAppTheme()
-    const isDark = themeMode === 'dark'
+    const { isDark, bg, cardBg, textPrimary, textMuted, border } = useThemeColors()
 
     const { ingredients2, setIngredients2 } = props
 
@@ -32,12 +31,6 @@ const ItemForm = (props) => {
     const [display, setDisplay] = useState(props.item?.display ?? true)
     const [recipie, setRecipie] = useState(props.item?.recipie || '')
     const [selectedIngredients, setSelectedIngredients] = useState(props.item?.ingredients || [])
-
-    const bg = isDark ? '#0f0e0b' : '#FDFAF4'
-    const cardBg = isDark ? '#1a1800' : '#fff'
-    const textPrimary = isDark ? 'rgba(255,255,255,0.88)' : '#1a1400'
-    const textMuted = isDark ? 'rgba(255,255,255,0.45)' : 'rgba(0,0,0,0.45)'
-    const border = isDark ? 'rgba(201,162,39,0.18)' : 'rgba(201,162,39,0.25)'
 
     useEffect(() => {
         if (props.mainIngredients) setIngredients2(props.mainIngredients)
