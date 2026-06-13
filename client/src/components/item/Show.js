@@ -2,7 +2,7 @@ import React from 'react'
 import { useParams, Link } from 'react-router-dom'
 import {
     Box, Typography, Chip, Stack, Divider,
-    IconButton, Tooltip,
+    IconButton, Tooltip, CircularProgress, Alert,
 } from '@mui/material'
 import ArrowBackIcon from '@mui/icons-material/ArrowBack'
 import EditIcon from '@mui/icons-material/Edit'
@@ -32,9 +32,18 @@ const ItemShow = () => {
     const textMuted = isDark ? 'rgba(255,255,255,0.45)' : 'rgba(0,0,0,0.45)'
     const border = isDark ? 'rgba(201,162,39,0.18)' : 'rgba(201,162,39,0.25)'
 
-    const categories = item ? (Array.isArray(item.category) ? item.category.filter(c => c !== 'all') : []) : []
-    const imgUrl = item ? itemImageUrl(item.imgUrl) : null
-    const ingredients = item ? (Array.isArray(item.ingredients) ? item.ingredients.filter(i => i?.name) : []) : []
+    if (isLoading) return (
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 400 }}>
+            <CircularProgress sx={{ color: '#C9A227' }} />
+        </Box>
+    )
+    if (isError || !item) return (
+        <Box sx={{ p: 3 }}><Alert severity="error">{error?.data?.message || 'Item not found.'}</Alert></Box>
+    )
+
+    const categories = Array.isArray(item.category) ? item.category.filter(c => c !== 'all') : []
+    const imgUrl = itemImageUrl(item.imgUrl)
+    const ingredients = Array.isArray(item.ingredients) ? item.ingredients.filter(i => i?.name) : []
 
     const Row = ({ label, value }) => value ? (
         <Box sx={{ display: 'flex', gap: 2, py: 1.2, borderBottom: `1px solid ${border}` }}>
@@ -46,7 +55,6 @@ const ItemShow = () => {
     ) : null
 
     return (
-        <AsyncBoundary isLoading={isLoading} isError={isError || !item} error={error} loadingHeight={400}>
         <Box sx={{ p: { xs: 1.5, sm: 2, md: 3 }, bgcolor: bg, minHeight: '100vh' }}>
             {/* Nav */}
             <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 3 }}>
@@ -137,7 +145,6 @@ const ItemShow = () => {
                 </Box>
             </Box>
         </Box>
-        </AsyncBoundary>
     )
 }
 

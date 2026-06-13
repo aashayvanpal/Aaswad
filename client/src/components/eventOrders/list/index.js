@@ -5,7 +5,7 @@ import {
     Box, Stack, Typography, Chip, IconButton, Tooltip,
     TextField, InputAdornment, Table, TableBody, TableCell,
     TableContainer, TableHead, TableRow, Paper, Alert,
-    Snackbar, Button,
+    CircularProgress, Snackbar, Button,
 } from '@mui/material'
 import { alpha } from '@mui/material/styles'
 import ArrowBackIcon     from '@mui/icons-material/ArrowBack'
@@ -248,11 +248,19 @@ export default function EventOrdersList() {
     const filteredConfirmed = confirmed.filter(o => o.customer?.fullName?.toLowerCase().includes(searchConfirmed.toLowerCase()))
     const filteredCompleted = completed.filter(o => o.customer?.fullName?.toLowerCase().includes(searchCompleted.toLowerCase()))
 
+    if (isLoading) return (
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 400 }}>
+            <CircularProgress sx={{ color: '#C9A227' }} />
+        </Box>
+    )
+    if (isError || !event) return (
+        <Box sx={{ p: 3 }}><Alert severity="error">{isError ? 'Failed to load event.' : 'Event not found.'}</Alert></Box>
+    )
+
     const sectionProps = { isDark, cardBg, border, eventId: id, onView: handleView, onBill: handleBill, onDelete: handleDelete }
-    const totalOrders = event ? (event.orders || []).length : 0
+    const totalOrders = (event.orders || []).length
 
     return (
-        <AsyncBoundary isLoading={isLoading} isError={isError || !event} error={isError ? undefined : (!event ? { message: 'Event not found.' } : undefined)} loadingHeight={400}>
         <Box sx={{ p: { xs: 1.5, sm: 2, md: 3 }, bgcolor: bg, minHeight: '100vh' }}>
             <ConfirmDialog open={confirmState.open} title={confirmState.title} message={confirmState.message} confirmText="Remove"
                 onConfirm={confirmState.onConfirm} onCancel={() => setConfirmState(s => ({ ...s, open: false }))} />
@@ -322,6 +330,5 @@ export default function EventOrdersList() {
                 {...sectionProps}
             />
         </Box>
-        </AsyncBoundary>
     )
 }

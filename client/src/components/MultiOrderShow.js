@@ -2,7 +2,7 @@ import React, { useState } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import {
     Box, Typography, Stack, Chip, Divider, IconButton, Tooltip,
-    Alert, Table, TableHead, TableBody,
+    Alert, CircularProgress, Table, TableHead, TableBody,
     TableRow, TableCell, TableContainer, Button, Snackbar,
 } from '@mui/material'
 import ArrowBackIcon from '@mui/icons-material/ArrowBack'
@@ -76,10 +76,18 @@ const MultiOrderShow = () => {
         catch (e) { console.error('[MultiOrderShow] status update:', e); setErrorMsg('Failed to update status.') }
     }
 
-    const slots = order && Array.isArray(order.slots) && order.slots.length > 0 ? order.slots : null
+    if (isLoading) return (
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 400 }}>
+            <CircularProgress sx={{ color: '#C9A227' }} />
+        </Box>
+    )
+    if (isError || !order) return (
+        <Box sx={{ p: 3 }}><Alert severity="error">{isError ? 'Failed to load order.' : 'Order not found.'}</Alert></Box>
+    )
+
+    const slots = Array.isArray(order.slots) && order.slots.length > 0 ? order.slots : null
     const isLegacy = !slots && Array.isArray(order.orderDates) && order.orderDates.length > 0
 
-    // Group slots by date for display
     const slotsByDate = slots ? slots.reduce((map, slot) => {
         const key = slot.date
         if (!map[key]) map[key] = []
@@ -90,7 +98,6 @@ const MultiOrderShow = () => {
     const sortedDates = Object.keys(slotsByDate).sort()
 
     return (
-        <AsyncBoundary isLoading={isLoading} isError={isError || !order} error={isError ? undefined : (!order ? { message: 'Order not found.' } : undefined)} loadingHeight={400}>
         <Box sx={{ p: { xs: 1.5, sm: 2, md: 3 }, bgcolor: bg, minHeight: '100vh' }}>
             <ConfirmDialog
                 open={confirmState.open}
@@ -299,7 +306,6 @@ const MultiOrderShow = () => {
                 </Box>
             )}
         </Box>
-        </AsyncBoundary>
     )
 }
 

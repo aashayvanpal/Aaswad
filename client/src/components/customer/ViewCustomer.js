@@ -2,7 +2,7 @@ import React from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import {
     Box, Typography, Stack, Chip, Divider, IconButton,
-    Tooltip, Alert, Table, TableBody,
+    Tooltip, Alert, CircularProgress, Table, TableBody,
     TableCell, TableContainer, TableHead, TableRow, Button,
 } from '@mui/material'
 import ArrowBackIcon from '@mui/icons-material/ArrowBack'
@@ -42,13 +42,23 @@ const ViewCustomer = () => {
     // Filter orders belonging to this customer
     const customerOrders = allOrders.filter(o => o.customer?.customerId === id)
 
-    const statusColor = { approve: '#C9A227', confirmed: '#66bb6a', completed: '#78909c', rejected: '#ef5350' }
+    // Early returns — customer must be defined before the main JSX runs.
+    // AsyncBoundary cannot guard against undefined data in children because
+    // React evaluates JSX children eagerly before the component renders.
+    if (cLoading) return (
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 400 }}>
+            <CircularProgress sx={{ color: '#C9A227' }} />
+        </Box>
+    )
+    if (cError || !customer) return (
+        <Box sx={{ p: 3 }}><Alert severity="error">{cError ? 'Failed to load customer.' : 'Customer not found.'}</Alert></Box>
+    )
 
-    const phones = customer ? (Array.isArray(customer.phoneNumber) ? customer.phoneNumber : []) : []
-    const addresses = customer ? (Array.isArray(customer.address) ? customer.address : []) : []
+    const statusColor = { approve: '#C9A227', confirmed: '#66bb6a', completed: '#78909c', rejected: '#ef5350' }
+    const phones = Array.isArray(customer.phoneNumber) ? customer.phoneNumber : []
+    const addresses = Array.isArray(customer.address) ? customer.address : []
 
     return (
-        <AsyncBoundary isLoading={cLoading} isError={cError || !customer} error={cError ? undefined : (!customer ? { message: 'Customer not found.' } : undefined)} loadingHeight={400}>
         <Box sx={{ p: { xs: 1.5, sm: 2, md: 3 }, bgcolor: bg, minHeight: '100vh' }}>
             {/* Nav */}
             <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 3 }}>
@@ -237,7 +247,6 @@ const ViewCustomer = () => {
                 </Box>
             </Box>
         </Box>
-        </AsyncBoundary>
     )
 }
 
