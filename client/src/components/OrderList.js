@@ -158,7 +158,7 @@ const ActionBtn = ({ title, onClick, icon, color, hoverColor }) => (
 
 // Mobile card — displayName needed for memo() wrappers
 const OrderCard = memo(function OrderCard({ item, i, accent, selectMode, isSelected, onSelect, note, isDark,
-    onEdit, onReorder, onApprove, onComplete, onDelete }) => (
+    onEdit, onReorder, onApprove, onComplete, onDelete }) {  return (
     <Box sx={{
         mb: 1.5,
         borderRadius: 2,
@@ -213,7 +213,8 @@ const OrderCard = memo(function OrderCard({ item, i, accent, selectMode, isSelec
             {onDelete  && <ActionBtn title="Delete"         onClick={() => onDelete(item._id, item.customer.fullName)}    icon={<DeleteIcon sx={{ fontSize: '1.6rem' }} />}        color="#c62828" hoverColor="#ef5350" />}
         </Stack>
     </Box>
-))
+    )
+})
 
 // Section panel wrapper
 const SectionPanel = ({ accent, icon, label, count, controls, children, isDark, animDelay, cardBg }) => (
@@ -740,7 +741,7 @@ const OrderList = () => {
 // ── Module-level sub-components (must not be defined inside OrderList) ────────
 
 const OrderRow = memo(function OrderRow({ item, i, accent, showSelect, isDark, isSelected, onSelect,
-    onEdit, onReorder, onApprove, onComplete, onDelete }) => (
+    onEdit, onReorder, onApprove, onComplete, onDelete }) { return (
     <TableRow sx={{
         transition: 'background 0.15s',
         '&:hover': { bgcolor: alpha(accent, isDark ? 0.07 : 0.05) },
@@ -792,7 +793,8 @@ const OrderRow = memo(function OrderRow({ item, i, accent, showSelect, isDark, i
             </Stack>
         </TD>
     </TableRow>
-))
+    )
+})
 
 const TableHd = ({ accent, showSelect, cols, isDark }) => (
     <TableHead>
