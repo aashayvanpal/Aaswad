@@ -65,7 +65,11 @@ const cartSlice = createSlice({
         setEditingOrder(state, action) {
             state.editingOrder = action.payload
             if (action.payload?.items) {
-                state.items = action.payload.items.map(i => ({ ...i, quantity: i.quantity || 1 }))
+                state.items = action.payload.items.map(i => ({
+                    ...i,
+                    _id: i.itemId || i._id,   // itemId is the catalog ref after Group 2 reshape
+                    quantity: i.quantity || 1,
+                }))
             }
         },
         // Reorder: load items + full order prefill into cart as a fresh order.
