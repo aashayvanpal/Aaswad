@@ -6,10 +6,10 @@ import { BASE_URL } from './main.client.js'
  *
  * - baseURL: from BASE_URL (empty in dev → relative URLs proxied via Vite).
  * - Request interceptor: auto-attaches `x-auth` from localStorage if not
- *   already set on the call. Existing callers that pass `x-auth` explicitly
- *   continue to work; new code can omit it.
- * - Response interceptor: on 401 it clears the stale token and redirects
- *   to /Signin so the user can re-authenticate.
+ *   already set on the call.
+ * - Response interceptor: on 401 from an auth-protected endpoint it clears
+ *   the stale token and redirects to /Signin. Does NOT redirect on 500 —
+ *   server errors should not log the user out.
  */
 
 const axios = Axios.create({

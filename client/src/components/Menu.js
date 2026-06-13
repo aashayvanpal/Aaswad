@@ -87,9 +87,14 @@ const Menu = () => {
                 setUserType(res.userType)
                 getUserMenu()
             })
-            .catch(() => {
-                window.alert('Please login, you will be redirected')
-                window.location.href = '/signin'
+            .catch((err) => {
+                // Only redirect on 401 (actual auth failure).
+                // Network errors / 5xx should not log the user out.
+                if (err?.response?.status === 401) {
+                    window.location.href = '/Signin'
+                } else {
+                    console.error('[Menu] getUserDetails failed:', err?.message)
+                }
             })
     }, [])
 

@@ -78,6 +78,11 @@ userSchema.methods.generateToken = function () {
 
     const token = jwt.sign(tokenData, process.env.JWT_SECRET)
     user.tokens.push({ token })
+    // Keep only the 10 most recent tokens — prevents the array from growing
+    // unboundedly and slowing down findByToken DB queries over time
+    if (user.tokens.length > 10) {
+        user.tokens = user.tokens.slice(-10)
+    }
 
     return user.save()
         .then(function (user) {
