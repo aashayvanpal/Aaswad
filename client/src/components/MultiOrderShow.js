@@ -207,7 +207,18 @@ const MultiOrderShow = () => {
                                     {slot.notes && <Typography sx={{ fontSize: '0.82rem', color: textMuted, fontStyle: 'italic' }}>&ldquo;{slot.notes}&rdquo;</Typography>}
                                 </Stack>
 
-                                <TableContainer>
+                                {/* Mobile: item cards */}
+                                <Box sx={{ display: { xs: 'flex', md: 'none' }, flexDirection: 'column', gap: 0.5, mt: 1 }}>
+                                    {(slot.items || []).map((item, ii) => (
+                                        <Stack key={item.itemId || ii} direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', px: 1, py: 0.8, borderRadius: 1, bgcolor: isDark ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.02)' }}>
+                                            <Typography sx={{ fontSize: '0.88rem', color: textPrimary, fontWeight: 500, flex: 1 }}>{item.name}</Typography>
+                                            <Typography sx={{ fontSize: '0.82rem', color: textMuted, mx: 1 }}>×{item.quantity}</Typography>
+                                            <Typography sx={{ fontSize: '0.88rem', color: GOLD, fontWeight: 700 }}>₹{((item.price || 0) * (item.quantity || 1)).toLocaleString('en-IN')}</Typography>
+                                        </Stack>
+                                    ))}
+                                </Box>
+                                {/* Desktop: table */}
+                                <TableContainer sx={{ display: { xs: 'none', md: 'block' } }}>
                                     <Table size="small">
                                         <TableHead>
                                             <TableRow sx={{ bgcolor: isDark ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.02)' }}>

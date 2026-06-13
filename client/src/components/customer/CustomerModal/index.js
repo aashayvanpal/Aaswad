@@ -103,9 +103,9 @@ const CustomerModal = ({ buttonLabel, customers, setSelectedCustomerDetails }) =
                         <PeopleAltIcon />
                         Select Customer Details
                         <Chip label={`${customers.length} customers`} size="small"
-                            sx={{ bgcolor: 'rgba(0,0,0,0.15)', fontWeight: 700, fontSize: '0.78rem' }} />
+                            sx={{ bgcolor: isDark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.1)', color: TEXT_MED, fontWeight: 700, fontSize: '0.78rem' }} />
                     </Box>
-                    <IconButton onClick={toggle} sx={{ color: '#000' }}>
+                    <IconButton onClick={toggle} sx={{ color: TEXT_MED, '&:hover': { bgcolor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)' } }}>
                         <CloseIcon />
                     </IconButton>
                 </DialogTitle>

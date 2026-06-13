@@ -100,10 +100,10 @@ const CartModel = ({ buttonLabel, userType }) => {
                         )}
                         {cartCount > 0 && (
                             <Chip label={`${cartCount} item${cartCount > 1 ? 's' : ''}`} size="small"
-                                sx={{ bgcolor: 'rgba(0,0,0,0.15)', fontWeight: 700, fontSize: '0.9rem' }} />
+                                sx={{ bgcolor: isDark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.1)', color: TEXT, fontWeight: 700, fontSize: '0.9rem' }} />
                         )}
                     </Box>
-                    <IconButton onClick={toggle} sx={{ color: '#000', '&:hover': { bgcolor: 'rgba(0,0,0,0.1)' } }}>
+                    <IconButton onClick={toggle} sx={{ color: TEXT_MUTED, '&:hover': { bgcolor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)' } }}>
                         <CloseIcon sx={{ fontSize: '1.6rem' }} />
                     </IconButton>
                 </DialogTitle>

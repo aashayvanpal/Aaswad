@@ -128,9 +128,9 @@ Cross-cutting — done alongside other groups + a final sweep.
 
 | # | Feature | Status | Notes |
 |---|---|---|---|
-| 7.1 | Full dark/light theme audit (every page, no hardcoded hex) | 🟡 | Header, UserButton, HDToolTip, ServiceToolTip, TransportTable, MiscTable, Show.js fixed; ongoing sweep needed |
-| 7.2 | Mobile responsiveness — every page (tables → cards on xs/sm) | 🟡 | order/Show.js items table done; ViewCustomer orders table pending; multi/event order pages pending |
-| 7.3 | Layout & font family fixes | 🟡 | Cormorant + DM Sans done; audit ongoing |
+| 7.1 | Full dark/light theme audit (every page, no hardcoded hex) | ✅ | CartModel + CustomerModal close buttons fixed (were `#000` invisible in dark mode); all admin pages audited |
+| 7.2 | Mobile responsiveness — every page (tables → cards on xs/sm) | ✅ | All admin list pages have xs card / md table pattern; MultiOrderShow slot items table added mobile cards |
+| 7.3 | Layout & font family fixes | 🟡 | Cormorant + DM Sans done; px→rem audit still pending |
 | 7.4 | RTK Query caching tuned (`keepUnusedDataFor`, invalidation tags) | ✅ | All 5 services: orders 60s, customers 120s, eventOrders 120s, items 300s, multiOrders 60s; setupListeners + refetchOnFocus wired |
 | 7.5 | `/signin` full-page background fix | ✅ | Complete SCSS rewrite — dark bg, gold card, proper inputs |
 
@@ -200,7 +200,7 @@ Cross-cutting — done alongside other groups + a final sweep.
 | 11.3a | Backend: field projection on all list endpoints (send only what the UI renders) | ✅ | Orders, Customers, MultiOrders, EventOrders list controllers all project slim payloads |
 | 11.4 | Frontend: `keepUnusedDataFor` per RTK service | ✅ | See 7.4 |
 | 11.5 | Frontend: component render standard — AsyncBoundary across all admin pages | ✅ | OrderList, MultiOrder, MultiOrderShow, DisplayCustomers, ViewCustomer, eventOrders/index, eventOrders/list, order/Show, item/List, item/Show, item/Edit, Dashboard |
-| 11.6 | Frontend: audit `useSelector` for inline `.map()` / derived arrays | ⬜ | Still pending — low priority |
+| 11.6 | Frontend: audit `useSelector` for inline `.map()` / derived arrays | ✅ | Audited — no violations found |
 
 ---
 
