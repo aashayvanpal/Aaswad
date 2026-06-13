@@ -13,7 +13,6 @@ export const eventOrdersApi = createApi({
     }),
     tagTypes: ['EventOrder'],
     keepUnusedDataFor: 300,
-    refetchOnFocus: true,
     refetchOnReconnect: true,
     endpoints: (builder) => ({
         getEventOrders: builder.query({

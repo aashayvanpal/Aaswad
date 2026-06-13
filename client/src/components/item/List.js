@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react'
+import React, { useState, useMemo, memo, useCallback } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
     Box, Grid, Typography, TextField, InputAdornment,
@@ -25,7 +25,7 @@ const itemImageUrl = (imgUrl) => {
     return `/images/food-item-images/${imgUrl}`
 }
 
-const ItemCard = ({ item, isDark, onDelete, onToggleDisplay, onView }) => {
+const ItemCard = memo(({ item, isDark, onDelete, onToggleDisplay, onView }) => {
     const cardBg = isDark ? '#1a1800' : '#fff'
     const border = isDark ? 'rgba(201,162,39,0.18)' : 'rgba(201,162,39,0.28)'
     const imgUrl = itemImageUrl(item.imgUrl)
@@ -161,7 +161,8 @@ const ItemCard = ({ item, isDark, onDelete, onToggleDisplay, onView }) => {
             </Box>
         </Box>
     )
-}
+})
+ItemCard.displayName = 'ItemCard'
 
 const ItemList = () => {
     const { themeMode } = useAppTheme()
@@ -201,15 +202,15 @@ const ItemList = () => {
         }
     }, [items, categoryFilter, search, sort])
 
-    const handleToggleDisplay = async (item) => {
+    const handleToggleDisplay = useCallback(async (item) => {
         try {
             await updateItem({ id: item._id, ...item, display: !item.display }).unwrap()
         } catch (err) {
             console.error('[ItemList] toggle display:', err)
         }
-    }
+    }, [updateItem])
 
-    const handleDelete = (item) => {
+    const handleDelete = useCallback((item) => {
         setConfirmState({
             open: true,
             title: 'Delete item',
@@ -223,7 +224,9 @@ const ItemList = () => {
                 }
             }
         })
-    }
+    }, [deleteItem])
+
+    const handleView = useCallback((id) => navigate(`/items/show/${id}`), [navigate])
 
     const inputSx = {
         '& .MuiOutlinedInput-root': {
@@ -350,7 +353,7 @@ const ItemList = () => {
                                 isDark={isDark}
                                 onDelete={handleDelete}
                                 onToggleDisplay={handleToggleDisplay}
-                                onView={(id) => navigate(`/items/show/${id}`)}
+                                onView={handleView}
                             />
                         </Grid>
                     ))}

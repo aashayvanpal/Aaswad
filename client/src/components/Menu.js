@@ -84,7 +84,7 @@ const Menu = () => {
 
     const dispatch = useDispatch()
     const cartItems = useSelector(state => state.cart.items)
-    const cartItemIds = cartItems.map(i => i._id)
+    const cartItemIds = useMemo(() => cartItems.map(i => i._id), [cartItems])
     const cartCount = cartItems.length
 
 
