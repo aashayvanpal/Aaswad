@@ -1,23 +1,37 @@
-import { useGetOrdersQuery } from '../store/services/ordersApi'
 import { useGetItemsQuery } from '../store/services/itemsApi'
-import { useGetCustomersQuery } from '../store/services/customersApi'
+import { useGetOrdersQuery } from '../store/services/ordersApi'
+import { useGetAccountQuery } from '../store/services/accountApi'
 import { useGetMultiOrdersQuery } from '../store/services/multiOrdersApi'
 import { useGetEventOrdersQuery } from '../store/services/eventOrdersApi'
-import { useGetAccountQuery } from '../store/services/accountApi'
+import { useGetCustomersQuery } from '../store/services/customersApi'
 
 /**
- * Fires all main data queries in parallel the moment MainLayout mounts
- * (i.e. right after login). Results populate the RTK cache silently —
- * no spinners, no UI impact. Every subsequent page navigation is instant
- * because the data is already there.
+ * Warms the RTK cache for all main data in parallel.
+ * Priority order matches the caterer's navigation pattern:
+ *   items → orders → account → multiOrders → eventOrders → customers
  *
- * Call this once at the top of MainLayout. Do not call it anywhere else.
+ * Called from BOTH Menu.js (first page after login) and MainLayout.
+ * RTK deduplicates — calling it twice is a no-op when cache is warm.
+ *
+ * Contacts / queries / ingredients not preloaded — no RTK services yet.
  */
 export function useAppPreload() {
-    useGetAccountQuery()
+    useGetItemsQuery()        // 1. menu + items page
+    useGetOrdersQuery()       // 2. orders — core admin workflow
+    useGetAccountQuery()      // 3. account — username / userType display
+    useGetMultiOrdersQuery()  // 4. multi-date orders
+    useGetEventOrdersQuery()  // 5. event orders
+    useGetCustomersQuery()    // 6. customers
+}
+
+/**
+ * Same as useAppPreload but skips items — for components that already
+ * call useGetItemsQuery themselves (e.g. Menu.js) to avoid a duplicate hook.
+ */
+export function useAppPreloadWithoutItems() {
     useGetOrdersQuery()
-    useGetItemsQuery()
-    useGetCustomersQuery()
+    useGetAccountQuery()
     useGetMultiOrdersQuery()
     useGetEventOrdersQuery()
+    useGetCustomersQuery()
 }

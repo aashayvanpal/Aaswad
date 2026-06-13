@@ -4,6 +4,7 @@ import CartModel from './CartModel.js'
 import noItemFound from '../images/no-item-found.svg'
 import CircularProgress from '@mui/material/CircularProgress'
 import { useGetAccountQuery } from '../store/services/accountApi'
+import { useAppPreloadWithoutItems } from '../hooks/useAppPreload'
 import { useSelector, useDispatch } from 'react-redux'
 import { useGetItemsQuery } from '../store/services/itemsApi'
 import { addItem, removeItem, clearCart } from '../store/slices/cartSlice'
@@ -38,6 +39,11 @@ const SIDEBAR_COLLAPSED_W = 64
 const CATEGORIES = ['all', 'breakfast', 'lunch', 'dinner', 'sweets', 'snacks', 'special']
 
 const Menu = () => {
+    // Warm admin data cache on first page after login (login redirects here).
+    // Items already fetched below via useGetItemsQuery — skip to avoid duplicate.
+    // RTK deduplicates: if MainLayout already fired this, it's a no-op.
+    useAppPreloadWithoutItems()
+
     const { data: allItems = [], isLoading: itemsLoading } = useGetItemsQuery()
     // Only show items marked as visible on the menu
     const items = useMemo(() => allItems.filter(i => i.display === true), [allItems])
