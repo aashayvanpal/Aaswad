@@ -25,6 +25,7 @@ import QuestionAnswerIcon from '@mui/icons-material/QuestionAnswer'
 import LocalOfferIcon from '@mui/icons-material/LocalOffer'
 import ContactsIcon from '@mui/icons-material/Contacts'
 import BarChartIcon from '@mui/icons-material/BarChart'
+import CalculateOutlinedIcon from '@mui/icons-material/CalculateOutlined'
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft'
 import MenuIcon from '@mui/icons-material/Menu'
 import MenuOpenIcon from '@mui/icons-material/MenuOpen'
@@ -71,6 +72,7 @@ const GROUPS = [
             { label: 'Calendar',      to: '/Calender',    icon: <CalendarMonthIcon /> },
             { label: 'Deals',         to: '/deals',       icon: <LocalOfferIcon /> },
             { label: 'Profit & Loss', to: '/profit-loss', icon: <BarChartIcon /> },
+            { label: 'ITR Calculator', to: '/itr',         icon: <CalculateOutlinedIcon /> },
         ],
     },
 ]

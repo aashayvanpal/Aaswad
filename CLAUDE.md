@@ -73,6 +73,7 @@ When the user opens a session and tells me which group/feature we're working on,
 - Customer add/edit form fully rebuilt with MUI v9, RTK, maps in address entries
 - AsyncBoundary: early-return pattern for detail pages (JSX eager eval fix)
 - System theme (follows OS preference) — easy add, see ThemeContext.js
+- **ITR Calculator** (`/itr`) — full-page earnings summary + Old vs New regime tax comparison (see ITR Calculator section below)
 
 **Backlog added this session:**
 - Group 9.3: Queries page RTK service
@@ -218,7 +219,7 @@ Two patterns coexist:
 React Router v6 in `client/src/App.js`. Two route groups:
 
 **Admin routes** — wrapped in `<Route element={<MainLayout />}>` (persistent sidebar + header):
-`/dashboard`, `/items/*`, `/orders`, `/multiOrders`, `/customers/*`, `/ingredients`, `/eventOrders/*`, `/queries`, `/contacts`, `/profit-loss`, `/settings`, `/profile`, `/aboutus`, `/deals`, `/Cart`, `/Calender`, `/bulk-orders`
+`/dashboard`, `/items/*`, `/orders`, `/multiOrders`, `/customers/*`, `/ingredients`, `/eventOrders/*`, `/queries`, `/contacts`, `/profit-loss`, `/itr`, `/settings`, `/profile`, `/aboutus`, `/deals`, `/Cart`, `/Calender`, `/bulk-orders`
 
 **Public/customer routes** — standalone with `<Header />`:
 `/`, `/menu`, `/request`, `/requestEventOrder`, `/contact`, `/Register`, `/Signin`, `/myOrders/*`, print routes, `/users/add`
@@ -226,6 +227,50 @@ React Router v6 in `client/src/App.js`. Two route groups:
 ### BusinessAnalyzer
 
 `/profit-loss` — frontend-only P&L tool (`client/src/components/businessAnalyzer/`). No backend calls. Uses File System Access API with `<input type="file">` fallback.
+
+### ITR Calculator (`/itr`)
+
+`client/src/components/ITRCalculator/index.js` — frontend-only earnings summary + Indian income tax estimate for the caterer. No backend calls. Uses existing RTK Query hooks.
+
+**What it does:**
+- FY dropdown (FY 2023-24 → FY 2027-28). Current FY pre-selected. India FY = Apr 1 → Mar 31.
+- Pulls all 3 order types from RTK cache, filters by date falling in the selected FY, sums earnings.
+- Shows Old Regime vs New Regime tax side-by-side with a clear recommendation banner.
+- Verified tax calculations (cross-checked manually against known ITR values).
+
+**Data sources per order type:**
+
+| Order type | Earnings field | Date filter field | Notes |
+|---|---|---|---|
+| Regular Orders | `amount.total` | `order.customer.eventDate` | Mixed ISO / DD-MM-YYYY formats handled |
+| Multi-date Orders | `totalAmount` | `slots[0].date` | No top-level date; uses first slot date |
+| Event Orders | `totalAmount` | `eventDate` | ISO format |
+
+Orders with `status === 'rejected'` are excluded. All others (approve, confirmed, completed) count as income.
+
+**Tax regime details (verified correct):**
+
+| FY | New Regime slabs | Key threshold |
+|---|---|---|
+| FY 2023-24 | 3/6/9/12/15L brackets, std ded ₹50k, rebate ₹25k ≤7L | 0 tax ≤ ₹7L gross |
+| FY 2024-25 | 3/7/10/12/15L brackets, std ded ₹75k, rebate ₹25k ≤7L | 0 tax ≤ ₹7.75L gross |
+| FY 2025-26 | 4/8/12/16/20/24L brackets (Budget 2025), std ded ₹75k, rebate ₹60k ≤12L | **0 tax ≤ ₹12.75L gross** |
+| FY 2026-27+ | Same as FY 2025-26 (Budget 2026 unknown) — warning shown in UI | Same |
+
+Old regime slabs unchanged for years: 2.5/5/10L @ 0/5/20/30%, std ded ₹50k, rebate ₹12.5k ≤5L.
+Surcharge: 10% above ₹50L, 15% above ₹1Cr, 25% above ₹2Cr, 37% above ₹5Cr (old; capped 25% new).
+4% Health & Education Cess on all tax.
+
+**This is an estimate only** — standard deduction only, no 80C/HRA/etc. Caterer should consult a CA for full filing. The disclaimer is shown in the UI.
+
+**Extending for other caterers:** currently uses the global RTK hooks (which are already tenant-scoped via ALS middleware). No code change needed for multi-tenant — each caterer sees only their own orders automatically.
+
+**Backlog / future enhancements:**
+- Month-wise earnings bar chart within the selected FY (shows which months were busiest)
+- Advance Tax reminder — if estimated tax > ₹10,000, advance tax is mandatory in 4 installments (15 Jun / 15 Sep / 15 Dec / 15 Mar); show the schedule + amounts
+- Section 44AD presumptive taxation note — if gross receipts < ₹2Cr, 8% of receipts is assumed as profit; may lower tax further; worth flagging to CA
+- Pending collections — show `amount.balance` sum (billed but not yet collected) separately from received income
+- PDF export of the earnings + tax summary
 
 ---
 

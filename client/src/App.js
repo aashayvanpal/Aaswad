@@ -48,6 +48,7 @@ const EventSubOrderShow = lazy(() => import("./components/eventOrders/EventSubOr
 const Contacts = lazy(() => import("./components/contacts"));
 const BusinessAnalyzer = lazy(() => import("./components/businessAnalyzer/index.js"));
 const SettingsPage = lazy(() => import("./components/SettingsPage.js"));
+const ITRCalculator = lazy(() => import("./components/ITRCalculator"));
 
 const PageFallback = () => (
   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '60vh' }}>
@@ -144,6 +145,7 @@ function App() {
 
                     <Route path="/contacts" element={<Contacts />} />
                     <Route path="/profit-loss" element={<BusinessAnalyzer />} />
+                    <Route path="/itr" element={<ITRCalculator />} />
 
                     <Route path="/settings" element={<SettingsPage />} />
 
