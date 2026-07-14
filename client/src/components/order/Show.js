@@ -26,6 +26,7 @@ import { useGetOrderQuery, useDeleteOrderMutation, useUpdateOrderMutation } from
 import { Snackbar, Alert, Box, Stack, Typography, Chip } from '@mui/material'
 import { useThemeColors } from '../../context/ThemeContext'
 import { alpha } from '@mui/material/styles'
+import AsyncBoundary from '../AsyncBoundary'
 
 const errorMessage = (err) =>
     err?.data?.message ||

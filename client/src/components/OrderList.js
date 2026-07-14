@@ -367,7 +367,7 @@ const OrderList = () => {
         const order = (ordersRef.current || []).find(o => o._id === id)
         if (!order) return
         try {
-            await updateOrder({ id, ...order, status: 'confirmed' }).unwrap()
+            await updateOrder({ id, status: 'confirmed' }).unwrap()
             axios.post('/sendEmail/orderApproved', {
                 fullName: order.customer.fullName,
                 email: order.customer.email,
@@ -383,7 +383,7 @@ const OrderList = () => {
         const order = (ordersRef.current || []).find(o => o._id === id)
         if (!order) return
         try {
-            await updateOrder({ id, ...order, status: 'completed' }).unwrap()
+            await updateOrder({ id, status: 'completed' }).unwrap()
             axios.post('/sendEmail/orderCompleted', { email: order.customer.email })
                 .catch((e) => console.error('[OrderList] orderCompleted email', e))
         } catch (e) {

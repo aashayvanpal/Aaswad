@@ -128,10 +128,6 @@ const drawMeta = (doc, top, { name, mobile, address, eventName, eventDate, meal,
   doc.text(doc.splitTextToSize(name || '—', colW)[0], lx, top + 8)
   doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(...INK)
   if (mobile) doc.text(`+91 ${mobile}`, lx, top + 15)
-  if (address) {
-    doc.setFontSize(9); doc.setTextColor(...MUTE)
-    doc.text(doc.splitTextToSize(address, colW).slice(0, 2), lx, top + 21)
-  }
 
   doc.setDrawColor(...FAINT); doc.setLineWidth(0.3)
   doc.line(CX, top - 3, CX, top + 25)
@@ -341,7 +337,7 @@ export function billFilename (order = {}, { variant = 'itemized' } = {}) {
   const m = parseEventDate(order.customer?.eventDate)
   const date = (m || moment()).format('DD-MM-YYYY')
   const kind = variant === 'perPlate' ? 'PerPlate' : 'Itemized'
-  return `Aaswad-${kind}-${name}-${date}.pdf`
+  return `${name}-${date}.pdf`
 }
 
 // ─── Multi-date order bill ────────────────────────────────────────
