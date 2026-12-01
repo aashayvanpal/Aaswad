@@ -329,7 +329,6 @@ const ItemShow = ({ type, initialOrder, onPatch, backPath, contextLabel, eventId
     const eventTimeCalculate = (time) => {
         const convertedTime = Number(time?.split(':')[0])
         console.log("time :", convertedTime, typeof time);
-
         if ((convertedTime > 6) && (convertedTime <= 10)) {
             return 'Breakfast'
         } else if ((convertedTime >= 10) && (convertedTime < 19)) {

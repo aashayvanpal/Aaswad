@@ -141,7 +141,7 @@ const drawMeta = (doc, top, { name, mobile, address, eventName, eventDate, meal,
   if (ed) doc.text(`${ed.format('DD MMMM YYYY')}  ·  ${ed.format('dddd')}`, rx, top + 15)
   else if (eventDate) doc.text(String(eventDate), rx, top + 15)
   const evLine = [meal, guests ? `${guests} guests` : null].filter(Boolean).join('   ·   ')
-  if (evLine) { doc.setTextColor(...GOLD); doc.setFontSize(10); doc.text(evLine, rx, top + 21) }
+  // if (evLine) { doc.setTextColor(...GOLD); doc.setFontSize(10); doc.text(evLine, rx, top + 21) }
 
   doc.setDrawColor(...GOLD_SOFT); doc.setLineWidth(0.3)
   doc.line(M, top + 30, PW - M, top + 30)

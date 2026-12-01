@@ -29,6 +29,7 @@ import {
 import { buildBillDoc, billFilename } from '../../../assets/generateBill/buildBill'
 import ConfirmDialog from '../../ConfirmDialog'
 import AsyncBoundary from '../../AsyncBoundary'
+import ItemQuantityReportModal from '../ItemQuantityReportModal'
 
 const GOLD = '#C9A227'
 const ACCENT = { approve: '#C9A227', confirmed: '#43a047', completed: '#78909c' }
@@ -294,14 +295,17 @@ export default function EventOrdersList() {
                             </Box>
                         </Stack>
                     </Box>
-                    <Box component="button" onClick={handleAddSubOrder} sx={{
-                        display: 'inline-flex', alignItems: 'center', gap: 1,
-                        px: 2.5, py: 1.2, borderRadius: 2, bgcolor: GOLD, color: '#1a1400',
-                        fontWeight: 700, fontSize: '0.95rem', border: 'none', cursor: 'pointer',
-                        transition: 'all 0.2s', '&:hover': { bgcolor: '#e8c84d', transform: 'translateY(-1px)' },
-                    }}>
-                        <AddIcon sx={{ fontSize: '1.2rem' }} /> Add Sub-order
-                    </Box>
+                    <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.2}>
+                        <ItemQuantityReportModal orders={event.orders || []} />
+                        <Box component="button" onClick={handleAddSubOrder} sx={{
+                            display: 'inline-flex', alignItems: 'center', gap: 1,
+                            px: 2.5, py: 1.2, borderRadius: 2, bgcolor: GOLD, color: '#1a1400',
+                            fontWeight: 700, fontSize: '0.95rem', border: 'none', cursor: 'pointer',
+                            transition: 'all 0.2s', '&:hover': { bgcolor: '#e8c84d', transform: 'translateY(-1px)' },
+                        }}>
+                            <AddIcon sx={{ fontSize: '1.2rem' }} /> Add Sub-order
+                        </Box>
+                    </Stack>
                 </Stack>
             </Box>
 
