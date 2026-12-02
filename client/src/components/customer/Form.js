@@ -276,10 +276,11 @@ const CustomerForm = (props) => {
 
     const clearForm = () => { setFullName(''); setEmail('test@gmail.com'); setPhoneNumber(''); setAddress('') }
 
-    const setSelectedCustomerDetails = ({ selectedCustomer, selectedPhoneNumber, selectedAddress }) => {
+    const setSelectedCustomerDetails = ({ selectedCustomer, selectedPhoneNumber, selectedAddress,customerId }) => {
         setFullName(selectedCustomer)
         setPhoneNumber(selectedPhoneNumber)
         setAddress(selectedAddress)
+        setId(customerId)
     }
 
     return (

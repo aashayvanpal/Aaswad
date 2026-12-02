@@ -232,8 +232,9 @@ module.exports.orderRejected = (req, res) => {
 }
 
 // 5. Order completed
-module.exports.orderCompleted = (req, res) => {
-    const { email, fullName } = req.body
+module.exports.orderCompleted = async (req, res) => {
+    try{
+ const { email, fullName } = req.body
 
     const content = `
       <div style="margin-bottom:20px;">${statusBadge('Completed', '#2e7d32')}</div>
@@ -260,6 +261,12 @@ module.exports.orderCompleted = (req, res) => {
         attachments: logoAttachment(),
         html: emailWrapper(content)
     })
+    return res.status(200).json({ msg: 'order completed and email sent successfully!' });
+    } catch (err) {
+      console.error('[orderCompleted] Error:', err);
+      return res.status(500).json({ error: 'Failed to send email' });
+  }
+   
 }
 
 // 6. Bill

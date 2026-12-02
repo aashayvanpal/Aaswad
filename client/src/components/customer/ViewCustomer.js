@@ -31,7 +31,10 @@ const ViewCustomer = () => {
     const { data: allOrders = [] } = useGetOrdersQuery()
 
     // Filter orders belonging to this customer
-    const customerOrders = allOrders.filter(o => o.customer?.customerId === id)
+    const targetCustomerId = customer?.customerId ?? id
+    const customerOrders = allOrders.filter(
+        o => String(o.customer?.customerId) === String(targetCustomerId)
+    )
 
     // Early returns — customer must be defined before the main JSX runs.
     // AsyncBoundary cannot guard against undefined data in children because

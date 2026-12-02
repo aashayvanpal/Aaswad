@@ -21,7 +21,7 @@ module.exports.createApprove = async (req, res) => {
     }
 }
 
-const LIST_FIELDS = '_id status customer.fullName customer.phoneNumber customer.email customer.eventDate customer.homeDelivery customer.service customer.queries amount.total'
+const LIST_FIELDS = '_id status catererId customer.customerId customer.fullName customer.eventName customer.phoneNumber customer.email customer.eventDate customer.homeDelivery customer.service customer.queries amount.total'
 
 module.exports.list = async (req, res) => {
     try {

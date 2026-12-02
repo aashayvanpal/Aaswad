@@ -375,7 +375,7 @@ export default function MultiDateOrderForm() {
     const { id: editId } = useParams()
     const isEditing = Boolean(editId)
 
-    const [customer, setCustomer] = useState({ fullName: '', phoneNumber: '', email: '', address: '', homeDelivery: false, service: false })
+    const [customer, setCustomer] = useState({ fullName: '', phoneNumber: '', email: '', address: '', homeDelivery: false, service: false, customerId:'' })
     const [dates, setDates] = useState([])
     const [slots, setSlots] = useState([])
     const [status, setStatus] = useState('approve')

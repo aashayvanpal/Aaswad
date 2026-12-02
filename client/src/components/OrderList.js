@@ -384,7 +384,7 @@ const OrderList = () => {
         if (!order) return
         try {
             await updateOrder({ id, status: 'completed' }).unwrap()
-            axios.post('/sendEmail/orderCompleted', { email: order.customer.email })
+            await axios.post('/sendEmail/orderCompleted', { email: order.customer.email })
                 .catch((e) => console.error('[OrderList] orderCompleted email', e))
         } catch (e) {
             console.error('[OrderList] complete', e)

@@ -57,6 +57,7 @@ const CustomerModal = ({ buttonLabel, customers, setSelectedCustomerDetails }) =
             selectedCustomer: selectedCustomer.fullName,
             selectedPhoneNumber: selectedPhone,
             selectedAddress,
+            customerId:selectedCustomer._id
         })
         toggle()
     }
