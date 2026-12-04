@@ -165,6 +165,8 @@ module.exports.orderPlaced = (req, res) => {
 
 // 3. Order approved
 module.exports.orderApproved = (req, res) => {
+    try{
+
     const { fullName, email, phonenumber } = req.body
 
     const content = `
@@ -198,6 +200,11 @@ module.exports.orderApproved = (req, res) => {
         attachments: logoAttachment(),
         html: emailWrapper(content)
     })
+    return res.status(200).json({ msg: 'order approved and email sent successfully!' });
+    } catch (err) {
+      console.error('[orderApproved] Error:', err);
+      return res.status(500).json({ error: 'Failed to send email' });
+  }
 }
 
 // 4. Order rejected

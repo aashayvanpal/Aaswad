@@ -368,7 +368,7 @@ const OrderList = () => {
         if (!order) return
         try {
             await updateOrder({ id, status: 'confirmed' }).unwrap()
-            axios.post('/sendEmail/orderApproved', {
+            await axios.post('/sendEmail/orderApproved', {
                 fullName: order.customer.fullName,
                 email: order.customer.email,
                 phonenumber: order.customer.phoneNumber,
