@@ -1,0 +1,90 @@
+FABLE 
+claude --resume 1e56addd-8baa-4ba8-8301-835d52cb1dd4
+----------
+
+
+TESTING LAYER TO DO
+----
+ Done. System theme works — select it in /settings and the app follows your OS dark/light preference in real time.
+
+  ---
+  Next chat recommendations:
+
+  ┌──────────┬──────────────────────────────────────────────────────────────────────────────────────────────────────────┬─────────────────────────────────┐
+  │ Priority │                                                   Task                                                   │              Model              │
+  ├──────────┼──────────────────────────────────────────────────────────────────────────────────────────────────────────┼─────────────────────────────────┤
+  │ 1        │ Group 8 — Dashboard redesign — data is already in RTK cache via useAppPreload, just needs proper charts  │ Opus (design phase) → Sonnet    │
+  │          │ and analytics UI                                                                                         │ (build)                         │
+  ├──────────┼──────────────────────────────────────────────────────────────────────────────────────────────────────────┼─────────────────────────────────┤
+  │ 2        │ Bills polish (6.7) — multi-date bill formatting, visual tweaks                                           │ Sonnet                          │
+  ├──────────┼──────────────────────────────────────────────────────────────────────────────────────────────────────────┼─────────────────────────────────┤
+  │ 3        │ 7.3 — px→rem audit — convert any remaining hardcoded px font sizes                                       │ Sonnet                          │
+  ├──────────┼──────────────────────────────────────────────────────────────────────────────────────────────────────────┼─────────────────────────────────┤
+  │ 4        │ Group 9 misc — signup page, user profile image, about us                                                 │ Sonnet                          │
+  ├──────────┼──────────────────────────────────────────────────────────────────────────────────────────────────────────┼─────────────────────────────────┤
+  │ 5        │ Group 12 — Email microservice — architecture first                                                       │ Opus                            │
+  └──────────┴──────────────────────────────────────────────────────────────────────────────────────────────────────────┴─────────────────────────────────┘
+
+  Start with Group 8 Dashboard in a new chat. Use Opus for the design conversation (what charts, what analytics, what layout), then switch to Sonnet to build
+  it. The data pipeline is already solid — every collection is in RTK cache on login, so the Dashboard just needs to consume it cleanly.
+
+
+Sheetal Kulkarni are 2 customers , split them
+
+
+------------------------------------------------------------------------------------------------------------
+UPDATION:multiorders the "customerId" field is completely wrong ,it should be changed with backend and updated properly to match cusomterID in customer view page
+  -> change "customerId" to "catererId" in mongodb 
+  -> add "customerId":"" in mongodb
+  -> filter and update order with customerId
+
+agrregate query for updating customerId matching with that customer
+MultiOrder creation bug: when creating order , the customerID is not coming up , the caterer id is being stored in customer.customerId, ideally it should hold the customer fetched ID properly !
+
+
+
+CRUD with proper _id,customerId,catererId:
+orders
+eventOrders
+multiDateOrders
+
+
+when new customer is created while ordering, the customerID should be mapped to the order to make it correct for orders,eventOrders,multidateOrders 
+------------------------------------------------------------------------------------------------------------
+
+
+ENHANCEMENT: Customer Order history not showing event orders and multi date orders 
+
+
+
+
+
+
+Sanika shevde,Sharad Kardak,Manasi(Vrunda),Manjiri Godbole,Mausmi add new customer to db from multidate orders collection
+Peas Pulao , corn pulao , pasta, pizza ,dhabeli,cheese dhabeli,bread pakoda,corn cheese balls to be added into menu
+Veena joshi confirm the customer phonenumbers from eventorders,orders and customer table and update correct phone number
+Avinash R Shenoy name correction in multidate orders
+
+TO CHECK AND IMPLEMENT:multidate orders,event orders creation should create customer if not present in db just like orders 
+
+
+Clicking on customer , i should be able to fetch the orders of that customer and view also
+Bug: Transportation not reflecting in order creation in /request (check again)
+Per plate DB cost check again 
+
+maps to be integrated in customer view , order view , multidate order view , event order view  
+i want the marker of the location pin pointed/highlighted 
+in dashboard , keep a place holder simple one i will come to this later - backlog this -it should be shown as analytics 
+
+phone number in /request page can be dynamic 
+
+
+UI:
+Delete Order model Delete color change
+Delete Multi-date Order Delete color change
+
+
+TODO ENHANCEMENT:
+convert order to multidate order 
+show profit and loss by adding to same order object like this { statement: {trasnport,arjun,profitpercent etc...}}
+

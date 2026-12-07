@@ -15,6 +15,7 @@ import { useGetCustomerQuery } from '../../store/services/customersApi'
 import { useGetOrdersQuery } from '../../store/services/ordersApi'
 import { useThemeColors } from '../../context/ThemeContext'
 import AsyncBoundary from '../AsyncBoundary'
+import { useGetMultiOrdersQuery } from '../../store/services/multiOrdersApi'
 
 const formatDate = (d) => {
     if (!d) return '—'
@@ -29,12 +30,17 @@ const ViewCustomer = () => {
 
     const { data: customer, isLoading: cLoading, isError: cError } = useGetCustomerQuery(id)
     const { data: allOrders = [] } = useGetOrdersQuery()
-
+    const { data: allMultiOrders = [] } = useGetMultiOrdersQuery()
     // Filter orders belonging to this customer
     const targetCustomerId = customer?.customerId ?? id
     const customerOrders = allOrders.filter(
         o => String(o.customer?.customerId) === String(targetCustomerId)
     )
+    const customerMultiOrders = allMultiOrders.filter(
+        o => String(o.customer?.customerId) === String(targetCustomerId)
+    )
+    console.log("allMultiOrders",allMultiOrders)
+    console.log("customerMultiOrders",customerMultiOrders)
 
     // Early returns — customer must be defined before the main JSX runs.
     // AsyncBoundary cannot guard against undefined data in children because
@@ -238,6 +244,105 @@ const ViewCustomer = () => {
                             </TableContainer>
                         </>
                     )}
+                </Box>
+
+
+                <Box sx={{ bgcolor: cardBg, border: `1px solid ${border}`, borderRadius: 3, overflow: 'hidden' }}>
+                    <Box sx={{ px: 2.5, py: 1.8, borderBottom: `1px solid ${border}` }}>
+                        <Typography sx={{ fontWeight: 700, color: textPrimary, fontSize: '1rem' }}>
+                            Multi Date History
+                            <Chip label={customerMultiOrders.length} size="small" sx={{ ml: 1, bgcolor: alpha(GOLD, 0.12), color: GOLD, fontWeight: 700 }} />
+                        </Typography>
+                    </Box>
+                    {customerMultiOrders.length === 0 ? (
+
+                    <Box sx={{ py: 5, textAlign: 'center' }}>
+                        <Typography sx={{ color: textMuted }}>No Multi Date found for this customer.</Typography>
+                    </Box>):(
+                        <>
+                            {/* Mobile cards — xs/sm */}
+                            <Stack spacing={1} sx={{ display: { xs: 'flex', md: 'none' }, p: 1.5 }}>
+                                {customerMultiOrders.map(order => (
+                                    <Box
+                                        key={order._id}
+                                        onClick={() => navigate(`/multiOrders/${order._id}`)}
+                                        sx={{
+                                            border: `1px solid ${border}`, borderRadius: 2, p: 1.5,
+                                            cursor: 'pointer',
+                                            '&:hover': { borderColor: GOLD, bgcolor: alpha(GOLD, 0.04) },
+                                            transition: 'all 0.15s',
+                                        }}
+                                    >
+                                        <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'flex-start', mb: 0.5 }}>
+                                            <Typography sx={{ fontWeight: 600, color: textPrimary, fontSize: '0.9rem', flex: 1 }}>
+                                                {order.slots?order.slots.map(slot=> slot.mealType):"--" || '—'}
+                                            </Typography>
+                                            <Typography sx={{ fontWeight: 700, color: GOLD, fontSize: '0.9rem', ml: 1 }}>
+                                                ₹{(order.totalAmount || 0).toLocaleString('en-IN')}
+                                            </Typography>
+                                        </Stack>
+                                        <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
+                                            <Typography sx={{ fontSize: '0.78rem', color: textMuted }}>
+                                                {order.slots?order.slots.map(slot=> formatDate(slot.date)):"--" || '—'}
+                                            </Typography>
+                                            <Chip label={order.status} size="small" sx={{
+                                                bgcolor: alpha(statusColor[order.status] || '#888', 0.15),
+                                                color: statusColor[order.status] || textMuted,
+                                                fontWeight: 600, fontSize: '0.68rem', textTransform: 'capitalize',
+                                            }} />
+                                        </Stack>
+                                    </Box>
+                                ))}
+                            </Stack>
+
+                            {/* Desktop table — md+ */}
+                            <TableContainer sx={{ display: { xs: 'none', md: 'block' } }}>
+                                <Table size="small">
+                                    <TableHead>
+                                        <TableRow>
+                                            {['Slots', 'Date', 'Total', 'Status'].map(h => (
+                                                <TableCell key={h} sx={{ color: textMuted, fontSize: '0.78rem', fontWeight: 700, borderColor: border }}>{h}</TableCell>
+                                            ))}
+                                        </TableRow>
+                                    </TableHead>
+                                    <TableBody>
+                                        {customerMultiOrders.map(order => (
+                                            <TableRow key={order._id} hover sx={{ cursor: 'pointer' }} onClick={() => navigate(`/multiOrders/${order._id}`)}>
+                                                <TableCell sx={{ color: textPrimary, borderColor: border, fontSize: '0.88rem' }}>
+                                                    {order.slots?order.slots.map(slot=> slot.mealType):"--" || '—'}
+                                                </TableCell>
+                                                <TableCell sx={{ color: textMuted, borderColor: border, fontSize: '0.82rem' }}>
+                                                    {order.slots?order.slots.map(slot=> formatDate(slot.date)):"--" || '—'}
+                                                </TableCell>
+                                                <TableCell sx={{ color: GOLD, borderColor: border, fontWeight: 700, fontSize: '0.88rem' }}>
+                                                    ₹{(order.totalAmount || 0).toLocaleString('en-IN')}
+                                                </TableCell>
+                                                <TableCell sx={{ borderColor: border }}>
+                                                    <Chip label={order.status} size="small" sx={{
+                                                        bgcolor: alpha(statusColor[order.status] || '#888', 0.15),
+                                                        color: statusColor[order.status] || textMuted,
+                                                        fontWeight: 600, fontSize: '0.72rem', textTransform: 'capitalize',
+                                                    }} />
+                                                </TableCell>
+                                            </TableRow>
+                                        ))}
+                                    </TableBody>
+                                </Table>
+                            </TableContainer>
+                        </>
+                    )}
+                </Box>
+
+                <Box sx={{ bgcolor: cardBg, border: `1px solid ${border}`, borderRadius: 3, overflow: 'hidden' }}>
+                    <Box sx={{ px: 2.5, py: 1.8, borderBottom: `1px solid ${border}` }}>
+                        <Typography sx={{ fontWeight: 700, color: textPrimary, fontSize: '1rem' }}>
+                            Event order History
+                            {/* <Chip label={customerOrders.length} size="small" sx={{ ml: 1, bgcolor: alpha(GOLD, 0.12), color: GOLD, fontWeight: 700 }} /> */}
+                        </Typography>
+                    </Box>
+                    <Box sx={{ py: 5, textAlign: 'center' }}>
+                        <Typography sx={{ color: textMuted }}>No Event orders found for this customer.</Typography>
+                    </Box>
                 </Box>
             </Box>
         </Box>

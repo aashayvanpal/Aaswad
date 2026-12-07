@@ -15,7 +15,7 @@ module.exports.createMultiOrder = async (req, res) => {
     } catch (err) { sendError(res, err, 'create') }
 }
 
-const LIST_FIELDS = '_id status customer.fullName customer.phoneNumber slots.date slots.mealType totalAmount'
+const LIST_FIELDS = '_id status customer.customerId customer.fullName customer.phoneNumber slots.date slots.mealType totalAmount'
 
 module.exports.list = async (req, res) => {
     try {

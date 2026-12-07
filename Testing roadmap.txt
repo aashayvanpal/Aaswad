@@ -15,3 +15,7 @@ Design clarity
 user experience 
 Error displays on all pages,error message clarity
 [Mobile,Tablet responsiveness Test all the above]
+
+order creation:
+customerID should match from DB fetched customer
+transport,advance,misc etc fields should work
