@@ -51,32 +51,29 @@ multiDateOrders
 
 when new customer is created while ordering, the customerID should be mapped to the order to make it correct for orders,eventOrders,multidateOrders 
 ------------------------------------------------------------------------------------------------------------
-
-
 ENHANCEMENT: Customer Order history not showing event orders and multi date orders 
 
 
+1.Fix the display table in customerView Event order history
+2.Sanika shevde,Sharad Kardak,Manasi(Vrunda),Manjiri Godbole,Mausmi add new customer to db from multidate orders collection
 
 
 
+3.Display event orders in customerView of that customer 
+4.TO CHECK AND IMPLEMENT:multidate orders,event orders creation should create customer if not present in db just like orders 
+5.Peas Pulao , corn pulao , pasta, pizza ,dhabeli,cheese dhabeli,bread pakoda,corn cheese balls to be added into menu
+6.Veena joshi confirm the customer phonenumbers from eventorders,orders and customer table and update correct phone number
+7.Avinash R Shenoy name correction in multidate orders
+8.Clicking on customer , i should be able to fetch the orders of that customer and view also [write test cases for all cases above]
+9.Bug: Transportation not reflecting in order creation in /request (check again)
+10.Per plate DB cost check again 
+11.phone number in /request page can be dynamic 
 
-Sanika shevde,Sharad Kardak,Manasi(Vrunda),Manjiri Godbole,Mausmi add new customer to db from multidate orders collection
-Peas Pulao , corn pulao , pasta, pizza ,dhabeli,cheese dhabeli,bread pakoda,corn cheese balls to be added into menu
-Veena joshi confirm the customer phonenumbers from eventorders,orders and customer table and update correct phone number
-Avinash R Shenoy name correction in multidate orders
-
-TO CHECK AND IMPLEMENT:multidate orders,event orders creation should create customer if not present in db just like orders 
-
-
-Clicking on customer , i should be able to fetch the orders of that customer and view also
-Bug: Transportation not reflecting in order creation in /request (check again)
-Per plate DB cost check again 
 
 maps to be integrated in customer view , order view , multidate order view , event order view  
 i want the marker of the location pin pointed/highlighted 
 in dashboard , keep a place holder simple one i will come to this later - backlog this -it should be shown as analytics 
 
-phone number in /request page can be dynamic 
 
 
 UI:
@@ -86,5 +83,6 @@ Delete Multi-date Order Delete color change
 
 TODO ENHANCEMENT:
 convert order to multidate order 
+multiOrders should hold event name for each of the days frontend,backend and db query to be written to update eventName
 show profit and loss by adding to same order object like this { statement: {trasnport,arjun,profitpercent etc...}}
 

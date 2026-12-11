@@ -308,11 +308,29 @@ const ViewCustomer = () => {
                                     <TableBody>
                                         {customerMultiOrders.map(order => (
                                             <TableRow key={order._id} hover sx={{ cursor: 'pointer' }} onClick={() => navigate(`/multiOrders/${order._id}`)}>
-                                                <TableCell sx={{ color: textPrimary, borderColor: border, fontSize: '0.88rem' }}>
-                                                    {order.slots?order.slots.map(slot=> slot.mealType):"--" || '—'}
-                                                </TableCell>
-                                                <TableCell sx={{ color: textMuted, borderColor: border, fontSize: '0.82rem' }}>
-                                                    {order.slots?order.slots.map(slot=> formatDate(slot.date)):"--" || '—'}
+                                                <TableCell
+                                                    sx={{
+                                                        color: textPrimary,
+                                                        borderColor: border,
+                                                        fontSize: '0.88rem',
+                                                        whiteSpace: 'pre-line',
+                                                    }}
+                                                    >
+                                                    {order.slots?.length
+                                                        ? order.slots.map((slot) => slot.mealType).join('\n')
+                                                        : '—'}
+                                                    </TableCell>
+                                                <TableCell
+                                                    sx={{
+                                                        color: textMuted,
+                                                        borderColor: border,
+                                                        fontSize: '0.82rem',
+                                                        whiteSpace: 'pre-line',
+                                                    }}
+                                                    >
+                                                    {order.slots?.length
+                                                        ? order.slots.map((slot) => formatDate(slot.date)).join('\n')
+                                                        : '—'}
                                                 </TableCell>
                                                 <TableCell sx={{ color: GOLD, borderColor: border, fontWeight: 700, fontSize: '0.88rem' }}>
                                                     ₹{(order.totalAmount || 0).toLocaleString('en-IN')}
